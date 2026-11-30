@@ -23,15 +23,15 @@ describe("dated Haas lineup", () => {
     expect(labelForDriverId("ocon")).toBe("OCO");
   });
 
-  it.each(["2026-10-25", "2026-11-01", "2026-11-07", "2026-11-09", "2026-11-21", "2026-12-06"])("does not extrapolate Câmara to %s", (raceDate) => {
+  it.each(["2026-10-25", "2026-11-01", "2026-11-07", "2026-11-09", "2026-11-21", "2026-11-28", "2026-12-05", "2026-12-07"])("does not extrapolate Câmara to %s", (raceDate) => {
     expect(getEligibleDriverIds(raceDate).has("camara")).toBe(false);
     expect(validatePicks({ ...good, pole: "camara" }, { isSprint: true, raceDate }).ok).toBe(false);
   });
 
-  it("accepts Câmara in every São Paulo slot", () => {
-    expect(getEligibleDriverIds("2026-11-08").has("camara")).toBe(true);
+  it.each(["2026-11-08", "2026-11-29", "2026-12-06"])("accepts Câmara in every slot on his confirmed date %s", (raceDate) => {
+    expect(getEligibleDriverIds(raceDate).has("camara")).toBe(true);
     for (const slot of slots) {
-      expect(validatePicks({ ...good, [slot]: "camara" }, { isSprint: true, raceDate: "2026-11-08" }).ok).toBe(true);
+      expect(validatePicks({ ...good, [slot]: "camara" }, { isSprint: true, raceDate }).ok).toBe(true);
     }
   });
 
@@ -57,6 +57,9 @@ describe("dated Haas lineup", () => {
     expect(saoPaulo.filter(d => d.teamId === "haas").map(d => d.id).sort()).toEqual(["bearman", "camara"]);
     expect(historical.filter(d => d.teamId === "haas").map(d => d.id).sort()).toEqual(["bearman", "ocon"]);
     expect(future.filter(d => d.teamId === "haas").map(d => d.id)).toEqual(["bearman"]);
+    for (const finalRound of ["2026-11-29", "2026-12-06"]) {
+      expect(getBoardDrivers(finalRound).filter(d => d.teamId === "haas").map(d => d.id).sort()).toEqual(["bearman", "camara"]);
+    }
     expect(getBoardDrivers("2026-11-08")).toEqual(saoPaulo);
     expect(driverById("ocon")?.code).toBe("OCO");
   });
