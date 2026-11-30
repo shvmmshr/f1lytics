@@ -53,7 +53,9 @@ describe("reviewed Jolpica driver identities", () => {
   });
 
   it("does not broaden date-specific eligibility or rewrite historical identity", () => {
-    expect(getEligibleDriverIds("2026-11-08").has("camara")).toBe(true);
+    for (const date of ["2026-11-08", "2026-11-29", "2026-12-06"]) {
+      expect(getEligibleDriverIds(date).has("camara")).toBe(true);
+    }
     for (const date of ["2026-11-01", "2026-11-07", "2026-11-09", "2026-11-22"]) {
       expect(getEligibleDriverIds(date).has("camara")).toBe(false);
     }
