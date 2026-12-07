@@ -27,7 +27,7 @@ Follow-up check outputs use the `ux-` filename prefix in this directory.
 
 ### Data correctness and resilience
 
-- Championship comparison progression now includes sprint points, joins by race date, checks API round translation, and uses local calendar round numbers.
+- Championship comparison progression now includes sprint points, joins by race date, checks API round translation, and uses official round numbers (cancelled races not counted).
 - Extracted comparison calculations, race insights, and lap normalization into tested pure modules. Retirements no longer improve best/average completed-finish statistics.
 - Fixed the empty constructor-name match that could incorrectly assign data to McLaren. Team historical standings now use the central constructor mapping.
 - Preserved successful sources when another standings/comparison feed fails. The homepage no longer invents a ranked zero-point standings fallback.

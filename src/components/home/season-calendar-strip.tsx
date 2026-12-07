@@ -1,4 +1,4 @@
-import { CIRCUIT_LIST, getNextRace } from "@/lib/constants";
+import { CIRCUIT_LIST, ROUND_COUNT, formatRound, getNextRace } from "@/lib/constants";
 import { countryCodeToFlag } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
 import { F1, Mono, LiveDot } from "@/components/shared/broadcast";
@@ -25,7 +25,7 @@ export function SeasonCalendarStrip() {
           </Mono>
           <span style={{ width: 40, height: 1, background: F1.line }} />
           <Mono style={{ color: F1.fg3, fontSize: 11, letterSpacing: "0.18em" }}>
-            {CIRCUIT_LIST.length} ROUNDS · 2026 SEASON
+            {ROUND_COUNT} ROUNDS · 2026 SEASON
           </Mono>
         </div>
 
@@ -68,7 +68,7 @@ export function SeasonCalendarStrip() {
                       fontWeight: 700,
                     }}
                   >
-                    R{String(circuit.round).padStart(2, "0")}
+                    R{formatRound(circuit)}
                   </Mono>
                   <span style={{ fontSize: 16 }}>{countryCodeToFlag(circuit.countryCode)}</span>
                 </div>

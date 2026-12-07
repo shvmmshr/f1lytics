@@ -1,4 +1,4 @@
-import { CIRCUIT_LIST, type Circuit } from "@/lib/constants";
+import { CIRCUIT_LIST, formatRound, type Circuit } from "@/lib/constants";
 import { SESSION_LABELS, SESSION_DURATIONS_MS, getActiveSession, getWeekendSchedule, type ActiveSession } from "@/lib/constants/sessions";
 import type { GridRow, RecentRace, StartingGrid } from "@/lib/api/weekend";
 
@@ -128,7 +128,7 @@ export function properName(name: string): string {
     .join(" ");
 }
 
-const rd = (circuit: Circuit): string => `RD ${String(circuit.round).padStart(2, "0")}`;
+const rd = (circuit: Circuit): string => `RD ${formatRound(circuit)}`;
 
 /** "Sunday 13 September" for a UTC race date. */
 function longDate(raceDate: string): string {

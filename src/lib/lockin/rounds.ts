@@ -11,6 +11,7 @@ export interface Round {
   slug: string;
   name: string;
   fullName: string;
+  /** Official round number, as people see it (cancelled races not counted). */
   round: number;
   isSprint: boolean;
   apiRound: number;
@@ -37,7 +38,7 @@ function toRound(circuit: Circuit): Round | null {
     slug: circuit.slug,
     name: circuit.name,
     fullName: circuit.fullName,
-    round: circuit.round,
+    round: getApiRound(circuit),
     isSprint: circuit.isSprint,
     apiRound: getApiRound(circuit),
     lockAtMs: sprintQualiStart ?? qualiStart,

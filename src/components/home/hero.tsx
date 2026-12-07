@@ -7,7 +7,7 @@ import { isHistoryNavigation } from "@/lib/navigation-state";
 import { useCountdownTick } from "@/hooks/use-countdown-tick";
 import Image from "next/image";
 import Link from "next/link";
-import { TEAMS, CIRCUIT_LIST, DRIVER_LIST, TEAM_LIST } from "@/lib/constants";
+import { TEAMS, CIRCUIT_LIST, DRIVER_LIST, TEAM_LIST, ROUND_COUNT, formatRound } from "@/lib/constants";
 import type { NextEvent } from "@/lib/constants/circuits";
 import { useNextEvent } from "@/hooks/use-next-event";
 import {
@@ -350,7 +350,7 @@ export function Hero({
               }}
             >
               {[
-                ["ROUND", `${event ? String(event.circuit.round).padStart(2, "0") : "—"}/${CIRCUIT_LIST.length}`],
+                ["ROUND", `${event ? formatRound(event.circuit) : "—"}/${ROUND_COUNT}`],
                 ["DRIVERS", String(DRIVER_LIST.length)],
                 ["TEAMS", String(TEAM_LIST.length)],
                 ["CIRCUITS", String(CIRCUIT_LIST.filter((c) => !c.cancelled).length)],
@@ -516,7 +516,7 @@ export function Hero({
                   )}
                   <Mono style={{ color: F1.red, fontSize: 11, letterSpacing: "0.2em" }}>
                     {weekend ? "RACE WEEKEND" : "UP NEXT"} · ROUND{" "}
-                    {String(nextRace.round).padStart(2, "0")}
+                    {formatRound(nextRace)}
                   </Mono>
                 </span>
                 <Mono style={{ color: F1.fg3, fontSize: 10, letterSpacing: "0.16em" }}>
@@ -861,7 +861,7 @@ export function Hero({
           padding: "12px clamp(16px, 4vw, 32px)",
           textDecoration: "none",
         }}
-        aria-label={`2026 RD ${nextRace ? String(nextRace.round).padStart(2, "0") : "—"}/${CIRCUIT_LIST.length} · season progress · view calendar`}
+        aria-label={`2026 RD ${nextRace ? formatRound(nextRace) : "—"}/${ROUND_COUNT} · season progress · view calendar`}
       >
         <Mono
           className="shrink-0"
@@ -899,8 +899,8 @@ export function Hero({
           className="shrink-0"
           style={{ fontSize: 11, color: F1.fg2, letterSpacing: "0.18em" }}
         >
-          RD {nextRace ? String(nextRace.round).padStart(2, "0") : "—"}/
-          {CIRCUIT_LIST.length}
+          RD {nextRace ? formatRound(nextRace) : "—"}/
+          {ROUND_COUNT}
         </Mono>
       </Link>
     </section>

@@ -13,6 +13,12 @@ describe("rounds", () => {
     expect(slugs[slugs.length - 1]).toBe("abu-dhabi-gp");
   });
 
+  it("numbers rounds officially, without the cancelled races", () => {
+    expect(getRounds().map((r) => r.round)).toEqual(getRounds().map((_, i) => i + 1));
+    expect(getRoundBySlug("qatar-gp")!.round).toBe(22);
+    expect(getRoundBySlug("abu-dhabi-gp")!.round).toBe(23);
+  });
+
   it("locks at sprint qualifying on sprint weekends and qualifying otherwise", () => {
     const china = getRoundBySlug("chinese-gp")!;
     const japan = getRoundBySlug("japanese-gp")!;

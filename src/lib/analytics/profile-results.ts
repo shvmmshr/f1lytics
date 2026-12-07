@@ -1,13 +1,13 @@
 import type { RaceResult, ResultItem } from "@/lib/api/types";
-import { CIRCUIT_LIST } from "@/lib/constants/circuits";
+import { CIRCUIT_LIST, getApiRound } from "@/lib/constants/circuits";
 import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import { getDriverFromJolpica } from "@/lib/driver-map";
 
-/** Match the reviewed calendar by date, since cancelled events shift API rounds.
+/** Official round for a result, matched to the reviewed calendar by date.
  * Unknown dates retain their source round rather than attaching another race. */
 export function profileRaceRound(race: Pick<RaceResult, "date" | "round">): number {
-  return CIRCUIT_LIST.find((circuit) => !circuit.cancelled && circuit.raceDate === race.date)?.round
-    ?? Number.parseInt(race.round, 10);
+  const circuit = CIRCUIT_LIST.find((c) => !c.cancelled && c.raceDate === race.date);
+  return circuit ? getApiRound(circuit) : Number.parseInt(race.round, 10);
 }
 
 /** The constructor on the classification owns these points, even when a driver

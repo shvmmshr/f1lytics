@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRaceResults } from "@/lib/api/jolpica";
 import type { RaceResult } from "@/lib/api/types";
-import { CIRCUIT_LIST, TEAMS, getApiRound, getCircuitBySlug } from "@/lib/constants";
+import { CIRCUIT_LIST, TEAMS, formatRound, getApiRound, getCircuitBySlug } from "@/lib/constants";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
 import { CIRCUIT_FACTS } from "@/lib/circuits/facts";
 import { CIRCUIT_GUIDES } from "@/lib/circuits/guides";
@@ -89,7 +89,7 @@ export default async function CircuitPage({ params }: CircuitPageProps) {
           <div className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <Breadcrumbs items={breadcrumbs} />
             <p className={`${labelClass} flex flex-wrap items-center gap-3`}>
-              <span>Round {String(circuit.round).padStart(2, "0")}</span>
+              <span>Round {formatRound(circuit)}</span>
               <span className={`border px-2.5 py-1.5 ${circuit.cancelled ? "border-signal-red/50 text-signal-red" : "border-line text-text-secondary"}`}>{stateLabels[state]}</span>
             </p>
           </div>

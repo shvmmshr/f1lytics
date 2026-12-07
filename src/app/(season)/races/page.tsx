@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/shared/page-header";
 import Link from "next/link";
-import { CIRCUIT_LIST } from "@/lib/constants";
+import { CIRCUIT_LIST, ROUND_COUNT, formatRound } from "@/lib/constants";
 import { getRaceResults } from "@/lib/api/jolpica";
 import { PageTransition } from "@/components/layout/page-transition";
 import { F1, Mono, Grid as BroadcastGrid } from "@/components/shared/broadcast";
@@ -81,7 +81,7 @@ export default async function RacesPage() {
       <div style={{ background: F1.bg, color: F1.fg, position: "relative" }}>
         <BroadcastGrid color={F1.line} size={64} opacity={0.18} />
 
-        <PageHeader eyebrow="SECTION 08" meta={<>RACES · {CIRCUIT_LIST.length} ROUNDS · 2026</>} title="THE RACES" description="Every round of the 2026 Formula 1 World Championship." />
+        <PageHeader eyebrow="SECTION 08" meta={<>RACES · {ROUND_COUNT} ROUNDS · 2026</>} title="THE RACES" description="Every round of the 2026 Formula 1 World Championship." />
 
         <div
           className="grid hairline-cells"
@@ -123,7 +123,7 @@ export default async function RacesPage() {
                 {/* Top row: round (left) · date + chevron (right) */}
                 <div className="flex items-center justify-between gap-3">
                   <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.22em" }}>
-                    R{String(circuit.round).padStart(2, "0")}
+                    R{formatRound(circuit)}
                   </Mono>
                   <div className="flex items-center gap-2">
                     {!isCancelled && (

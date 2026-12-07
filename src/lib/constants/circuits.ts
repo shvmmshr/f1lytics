@@ -24,6 +24,10 @@ export interface Circuit {
   sprintDate?: string;
   /** Sprint race start time in UTC (sprint weekends only) */
   sprintTime?: string;
+  /**
+   * Position in our reviewed calendar, counting cancelled slots. Use it only to
+   * order events; show people getRoundNumber/formatRound, the official round.
+   */
   round: number;
   isSprint: boolean;
   slug: string;
@@ -492,10 +496,11 @@ export function getCircuitBySlug(slug: string): Circuit | undefined {
 }
 
 /**
- * Round number as used by external APIs (Jolpica/Ergast). Cancelled races are
- * removed from the official calendar entirely, so API round numbers shift down
- * by the number of cancelled rounds before this one — e.g. with Bahrain (4) and
- * Saudi Arabia (5) cancelled, our Miami round 6 is Jolpica round 4.
+ * Official round number, as formula1.com and the external APIs (Jolpica/Ergast)
+ * number it. Cancelled races are removed from the official calendar entirely,
+ * so rounds shift down by the number of cancelled slots before this one — e.g.
+ * with Bahrain (slot 4) and Saudi Arabia (slot 5) cancelled, Miami (slot 6) is
+ * round 4.
  */
 export function getApiRound(circuit: Circuit): number {
   const cancelledBefore = CIRCUIT_LIST.filter(
@@ -503,6 +508,20 @@ export function getApiRound(circuit: Circuit): number {
   ).length;
   return circuit.round - cancelledBefore;
 }
+
+/** The official round people see, or undefined for a cancelled race (it has none). */
+export function getRoundNumber(circuit: Circuit): number | undefined {
+  return circuit.cancelled ? undefined : getApiRound(circuit);
+}
+
+/** Two-digit official round for display ("04"), or "—" for a cancelled race. */
+export function formatRound(circuit: Circuit): string {
+  const round = getRoundNumber(circuit);
+  return round === undefined ? "—" : String(round).padStart(2, "0");
+}
+
+/** How many rounds the official 2026 calendar has (cancelled races excluded). */
+export const ROUND_COUNT = CIRCUIT_LIST.filter((c) => !c.cancelled).length;
 
 export function getNextRace(currentDate: Date = new Date()): Circuit | undefined {
   const dateStr = currentDate.toISOString().split("T")[0];

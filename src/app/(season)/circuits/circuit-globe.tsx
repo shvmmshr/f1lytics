@@ -13,7 +13,8 @@ export interface GlobeCircuit {
   name: string;
   fullName: string;
   country: string;
-  round: number;
+  /** Official round for display ("04"), or "—" when cancelled. */
+  roundLabel: string;
   raceDate: string;
   isSprint: boolean;
 }
@@ -167,7 +168,7 @@ function CircuitInfoCard({ circuit }: { circuit: GlobeCircuit }) {
             padding: "2px 7px",
           }}
         >
-          R{String(circuit.round).padStart(2, "0")}
+          R{circuit.roundLabel}
         </span>
         <span
           style={{

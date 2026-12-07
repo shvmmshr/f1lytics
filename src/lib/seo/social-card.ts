@@ -1,4 +1,4 @@
-import { CIRCUIT_LIST } from "@/lib/constants/circuits";
+import { CIRCUIT_LIST, formatRound } from "@/lib/constants/circuits";
 import { DRIVER_LIST } from "@/lib/constants/drivers";
 import { TEAM_LIST, TEAMS } from "@/lib/constants/teams";
 import { GARAGE_LEGENDS, getGarageLegend } from "@/lib/garage/legends";
@@ -45,7 +45,7 @@ export function socialCardModel(input: SocialCardInput = {}): SocialCardModel {
     const circuit = CIRCUIT_LIST.find(c => c.slug === slug);
     if (circuit) {
       const date = new Date(`${circuit.raceDate}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" }).toUpperCase();
-      card.stats = [{ label: "ROUND", value: String(circuit.round).padStart(2, "0") }, { label: circuit.cancelled ? "ORIGINAL DATE" : "RACE DATE", value: `${date} 2026` }, { label: "WEEKEND", value: circuit.cancelled ? "CANCELLED" : circuit.isSprint ? "SPRINT" : "GRAND PRIX" }];
+      card.stats = [{ label: "ROUND", value: formatRound(circuit) }, { label: circuit.cancelled ? "ORIGINAL DATE" : "RACE DATE", value: `${date} 2026` }, { label: "WEEKEND", value: circuit.cancelled ? "CANCELLED" : circuit.isSprint ? "SPRINT" : "GRAND PRIX" }];
     }
   } else if (area === "garage") {
     if (url.searchParams.has("car")) {

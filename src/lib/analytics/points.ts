@@ -5,13 +5,13 @@ import { jolpicaDriverCode } from "@/lib/driver-map";
 
 export interface PointsEntry { round: number; cumulativePoints: number }
 
-/** Join on race date; use local calendar numbers after cancelled rounds. */
+/** Join on race date; label each weekend with its official round number. */
 export function buildPointsProgression(races: RaceResult[], sprints: SprintRace[]) {
   const weekends = new Map<string, { round: number; rows: ResultItem[] }>();
   for (const race of [...races, ...sprints]) {
     const circuit = CIRCUIT_LIST.find((c) => !c.cancelled && c.raceDate === race.date);
     if (!circuit || Number(race.round) !== getApiRound(circuit)) continue;
-    const weekend = weekends.get(race.date) ?? { round: circuit.round, rows: [] };
+    const weekend = weekends.get(race.date) ?? { round: getApiRound(circuit), rows: [] };
     weekend.rows.push(...("SprintResults" in race ? race.SprintResults ?? [] : (race as RaceResult).Results ?? []));
     weekends.set(race.date, weekend);
   }

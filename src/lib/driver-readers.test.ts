@@ -83,7 +83,7 @@ describe("incomplete Jolpica driver readers", () => {
     const accented = { ...result, Driver: { ...standing.Driver, familyName: "Câmara" } };
     const race = { ...saoPaulo, Results: [accented] };
     const progression = buildPointsProgression([race], []);
-    expect(progression.drivers).toEqual({ CAM: [{ round: 22, cumulativePoints: 0 }] });
+    expect(progression.drivers).toEqual({ CAM: [{ round: 20, cumulativePoints: 0 }] });
     const comparison = buildComparisonStats([standing], [], [race], [], []);
     expect(Object.keys(comparison.driverStats)).toEqual(["CAM"]);
     expect(comparison.driverStats.CAM).toMatchObject({ position: 25, races: 1, points: 0, pointsPerRace: progression.drivers.CAM });

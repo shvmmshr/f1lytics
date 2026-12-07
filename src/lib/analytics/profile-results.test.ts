@@ -6,11 +6,11 @@ import { profileRaceRound, teamRaceEntries } from "./profile-results";
 const dutch = dutchResults.MRData.RaceTable.Races[0] as RaceResult;
 
 describe("profile calendar rounds", () => {
-  it("keeps cancelled-round offsets consistent across driver and team profiles", () => {
+  it("uses the official round, which skips the cancelled races", () => {
     expect(profileRaceRound({ date: "2026-03-29", round: "3" })).toBe(3);
-    expect(profileRaceRound({ date: "2026-05-03", round: "4" })).toBe(6);
-    expect(profileRaceRound(dutch)).toBe(14);
-    expect(profileRaceRound({ date: "2026-11-01", round: "19" })).toBe(21);
+    expect(profileRaceRound({ date: "2026-05-03", round: "4" })).toBe(4);
+    expect(profileRaceRound(dutch)).toBe(12);
+    expect(profileRaceRound({ date: "2026-11-01", round: "19" })).toBe(19);
   });
   it("does not assign an unknown or historical date to a current-season race", () => {
     expect(profileRaceRound({ date: "2025-11-01", round: "20" })).toBe(20);
