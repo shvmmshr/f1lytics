@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { staggerEntrance } from "@/lib/gsap";
 import { useCountdownTick } from "@/hooks/use-countdown-tick";
-import type { NextEvent } from "@/lib/constants/circuits";
+import { formatRound, type NextEvent } from "@/lib/constants/circuits";
 import { useNextEvent } from "@/hooks/use-next-event";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
 import { format } from "date-fns";
@@ -93,7 +93,7 @@ export function NextRaceCountdown({ initialEvent }: { initialEvent?: NextEvent }
           </Mono>
           <span style={{ width: 40, height: 1, background: F1.line }} />
           <Mono style={{ color: F1.fg3, fontSize: 11, letterSpacing: "0.18em" }}>
-            ROUND {String(nextRace.round).padStart(2, "0")} · {nextRace.country.toUpperCase()}
+            ROUND {formatRound(nextRace)} · {nextRace.country.toUpperCase()}
           </Mono>
         </div>
 

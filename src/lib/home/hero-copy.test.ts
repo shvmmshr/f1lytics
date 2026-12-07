@@ -1,7 +1,7 @@
 import { getWeekendSchedule, SESSION_DURATIONS_MS } from "@/lib/constants/sessions";
 import { describe, expect, it } from "vitest";
 import { publishedGridSnapshot } from "@/lib/api/published-grids";
-import { CIRCUIT_LIST, DRIVER_LIST } from "@/lib/constants";
+import { CIRCUIT_LIST, DRIVER_LIST, getApiRound } from "@/lib/constants";
 import type { GridRow, RecentRace } from "@/lib/api/weekend";
 import { HEADLINE_MAX_EM, fitsHeadline, headlineWidthEm, heroCopy, properName, type HeroCopyInput } from "./hero-copy";
 
@@ -23,7 +23,7 @@ const monzaGrid = [row(1, "Pierre Gasly", "Alpine"), row(2, "George Russell", "M
 const monzaResult: RecentRace = {
   slug: "italian-gp",
   name: monza.name,
-  round: monza.round,
+  round: getApiRound(monza),
   podium: [row(1, "George Russell", "Mercedes", "25 PTS"), row(2, "Kimi Antonelli", "Mercedes", "18 PTS"), row(3, "Oscar Piastri", "McLaren", "15 PTS")],
 };
 
@@ -93,7 +93,7 @@ describe("heroCopy phases", () => {
   it("grid set: pole sitter in the headline, labelled clock, grid button", () => {
     const copy = heroCopy({ ...base, weekend: { ...base.weekend!, grid: { status: "published", rows: monzaGrid } } });
     expect(copy.phase).toBe("grid-set");
-    expect(copy.eyebrow).toBe("GRID SET · RD 15 · ITALIAN GRAND PRIX");
+    expect(copy.eyebrow).toBe("GRID SET · RD 13 · ITALIAN GRAND PRIX");
     expect(copy.line1).toBe("GASLY");
     expect(copy.line2).toBe("ON POLE.");
     expect(copy.srSuffix).toBe(" · Italian Grand Prix");
@@ -166,7 +166,7 @@ describe("heroCopy phases", () => {
   it("weekend under way: LIGHTS OUT with the inline clock and the race centre", () => {
     const copy = heroCopy(base);
     expect(copy.phase).toBe("weekend");
-    expect(copy.eyebrow).toBe("RACE WEEKEND · RD 15 · ITALIAN GRAND PRIX");
+    expect(copy.eyebrow).toBe("RACE WEEKEND · RD 13 · ITALIAN GRAND PRIX");
     expect(copy.line1).toBe("LIGHTS OUT");
     expect(copy.line2).toBeNull();
     expect(copy.clock).toEqual({ label: null });
@@ -193,7 +193,7 @@ describe("heroCopy phases", () => {
   it("post-race: winner in the headline, city when it fits, full results button", () => {
     const copy = heroCopy({ ...base, nextRace: madrid, weekend: null, recentRace: monzaResult });
     expect(copy.phase).toBe("post-race");
-    expect(copy.eyebrow).toBe("CHEQUERED FLAG · RD 15 · ITALIAN GRAND PRIX");
+    expect(copy.eyebrow).toBe("CHEQUERED FLAG · RD 13 · ITALIAN GRAND PRIX");
     expect(copy.line1).toBe("RUSSELL");
     expect(copy.line2).toBe("WINS MONZA.");
     expect(copy.srSuffix).toBe(" · Italian Grand Prix");
@@ -211,9 +211,9 @@ describe("heroCopy phases", () => {
   });
 
   it("post-race: a long city falls back to the round number", () => {
-    const madridResult: RecentRace = { ...monzaResult, slug: "madrid-gp", name: madrid.name, round: madrid.round };
+    const madridResult: RecentRace = { ...monzaResult, slug: "madrid-gp", name: madrid.name, round: getApiRound(madrid) };
     const copy = heroCopy({ ...base, nextRace: null, weekend: null, recentRace: madridResult });
-    expect(copy.line2).toBe("WINS RD 16.");
+    expect(copy.line2).toBe("WINS RD 14.");
     expect(fitsHeadline(copy.line2!)).toBe(true);
   });
 
@@ -221,7 +221,7 @@ describe("heroCopy phases", () => {
     const copy = heroCopy({ ...base, nextRace: madrid, weekend: null });
     const toGo = CIRCUIT_LIST.filter((c) => !c.cancelled && c.round >= madrid.round).length;
     expect(copy.phase).toBe("season");
-    expect(copy.eyebrow).toBe(`NEXT · RD 16 · ${madrid.fullName.toUpperCase()}`);
+    expect(copy.eyebrow).toBe(`NEXT · RD 14 · ${madrid.fullName.toUpperCase()}`);
     expect(copy.line1).toBe("ANTONELLI");
     expect(copy.line2).toBe("LEADS BY 59.");
     expect(copy.clock).toBeNull();

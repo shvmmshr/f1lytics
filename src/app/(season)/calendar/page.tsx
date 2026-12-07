@@ -3,7 +3,7 @@ import { CircuitMap } from "@/components/shared/circuit-map";
 import { countryCodeToFlag } from "@/lib/utils";
 import Link from "next/link";
 import { getRaceResults } from "@/lib/api/jolpica";
-import { CIRCUIT_LIST } from "@/lib/constants";
+import { CIRCUIT_LIST, ROUND_COUNT, formatRound } from "@/lib/constants";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
 import { PageTransition } from "@/components/layout/page-transition";
 import { CountdownTimer } from "@/components/shared/countdown-timer";
@@ -71,7 +71,7 @@ export default async function CalendarPage() {
         <BroadcastGrid color={F1.line} size={48} opacity={0.18} />
 
         {/* Header */}
-        <PageHeader eyebrow="SECTION 05" meta={<>2026 SEASON · {CIRCUIT_LIST.length} ROUNDS</>} title="THE CALENDAR" />
+        <PageHeader eyebrow="SECTION 05" meta={<>2026 SEASON · {ROUND_COUNT} ROUNDS</>} title="THE CALENDAR" />
 
         {/* Featured next race */}
         {nextRace && (
@@ -103,7 +103,7 @@ export default async function CalendarPage() {
                     letterSpacing: "0.2em",
                   }}
                 >
-                  UP NEXT · ROUND {String(nextRace.round).padStart(2, "0")}
+                  UP NEXT · ROUND {formatRound(nextRace)}
                 </Mono>
               </div>
               <div
@@ -282,7 +282,7 @@ export default async function CalendarPage() {
                         fontWeight: 700,
                       }}
                     >
-                      RD {String(c.round).padStart(2, "0")}
+                      RD {formatRound(c)}
                     </Mono>
                     <Mono
                       style={{

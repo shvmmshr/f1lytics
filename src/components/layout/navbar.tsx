@@ -8,7 +8,7 @@ import { gsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 import { F1, LiveDot, Mono } from "@/components/shared/broadcast";
 import { Logo } from "@/components/shared/logo";
-import { CIRCUIT_LIST } from "@/lib/constants";
+import { ROUND_COUNT, formatRound, getRoundNumber } from "@/lib/constants";
 import { useNextEvent } from "@/hooks/use-next-event";
 import { getActiveHeadlineSession } from "@/lib/constants/sessions";
 
@@ -26,11 +26,6 @@ const NAV_ITEMS = [
   ...(process.env.NEXT_PUBLIC_LOCKIN_ENABLED === "true" ? [{ label: "LOCK IN", href: "/lockin" }] : []),
   { label: "LIVE", href: "/live", live: true },
 ];
-
-// Schedule size (max round number) for the "RD xx/NN" chip. Uses total scheduled
-// rounds so it stays consistent with the raw round numbers shown elsewhere
-// (round numbers run 1..N including the cancelled slots).
-const TOTAL_ROUNDS = CIRCUIT_LIST.length;
 
 export function Navbar() {
   const pathname = usePathname();
@@ -220,7 +215,7 @@ export function Navbar() {
             {nextRace && (
               <Link
                 href={`/races/${nextRace.slug}`}
-                aria-label={`Next race: ${nextRace.name}, round ${nextRace.round}`}
+                aria-label={`Next race: ${nextRace.name}, round ${getRoundNumber(nextRace)}`}
                 className="hidden min-[520px]:flex max-w-[180px] flex-col justify-center transition-colors hover:bg-white/5"
                 style={{
                   padding: "0 16px",
@@ -231,7 +226,7 @@ export function Navbar() {
                 <Mono
                   style={{ fontSize: 10, letterSpacing: "0.12em", color: F1.fg3 }}
                 >
-                  NEXT · RD {String(nextRace.round).padStart(2, "0")}/{TOTAL_ROUNDS}
+                  NEXT · RD {formatRound(nextRace)}/{ROUND_COUNT}
                 </Mono>
                 <Mono
                   style={{

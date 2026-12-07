@@ -8,7 +8,7 @@ import { getRaceResults, getSprintResults } from "@/lib/api/jolpica";
 import { getStartingGrid, type StartingGrid } from "@/lib/api/weekend";
 import type { ResultItem, SprintRace } from "@/lib/api/types";
 import { getLaps, getRaceControl, getSessions, getStints } from "@/lib/api/openf1";
-import { CIRCUIT_LIST, TEAMS, getApiRound, getCircuitBySlug } from "@/lib/constants";
+import { CIRCUIT_LIST, TEAMS, formatRound, getApiRound, getCircuitBySlug } from "@/lib/constants";
 import { mapConstructorToTeamId, teamColorForName } from "@/lib/constructor-map";
 import { driverProfileHref, jolpicaDriverCode } from "@/lib/driver-map";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
@@ -120,7 +120,7 @@ export async function generateMetadata({ params }: RacePageProps): Promise<Metad
     description: descriptions[state],
     path: `/races/${circuit.slug}`,
     noIndex: state === "cancelled",
-    imageEyebrow: `ROUND ${String(circuit.round).padStart(2, "0")} · ${state === "completed" ? "RESULTS" : state === "weekend" ? "RACE WEEKEND" : state === "cancelled" ? "CANCELLED" : "SCHEDULE"}`,
+    imageEyebrow: `ROUND ${formatRound(circuit)} · ${state === "completed" ? "RESULTS" : state === "weekend" ? "RACE WEEKEND" : state === "cancelled" ? "CANCELLED" : "SCHEDULE"}`,
   });
 }
 
@@ -334,7 +334,7 @@ export default async function RacePage({ params }: RacePageProps) {
           <div className="relative mx-auto" style={{ maxWidth: 1400 }}>
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 mb-5">
               <Mono className="shrink-0 whitespace-nowrap" style={{ color: F1.red, fontSize: 11, letterSpacing: "0.24em", fontWeight: 700 }}>
-                ROUND {String(circuit.round).padStart(2, "0")}
+                ROUND {formatRound(circuit)}
               </Mono>
               <span aria-hidden className="hidden shrink-0 sm:block" style={{ width: 40, height: 1, background: F1.line }} />
               <Breadcrumbs items={breadcrumbs} />

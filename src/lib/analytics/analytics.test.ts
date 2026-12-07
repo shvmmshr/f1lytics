@@ -18,11 +18,11 @@ function race(index: number, rows: ResultItem[]): RaceResult {
 }
 
 describe("championship progression", () => {
-  it("combines sprint and race points and retains local calendar round labels", () => {
+  it("combines sprint and race points and labels each weekend with its official round", () => {
     const gp = race(5, [result()]);
     const sprint = { ...gp, Results: undefined, SprintResults: [result({ points: "8" })] } as SprintRace;
     const totals = buildPointsProgression([gp], [sprint]);
-    expect(totals.drivers.NOR).toEqual([{ round: weekends[5].round, cumulativePoints: 33 }]);
+    expect(totals.drivers.NOR).toEqual([{ round: getApiRound(weekends[5]), cumulativePoints: 33 }]);
     expect(totals.teams.mclaren).toEqual(totals.drivers.NOR);
   });
   it("retains a sprint-only weekend and carries absent drivers forward", () => {

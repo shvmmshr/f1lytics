@@ -194,7 +194,7 @@ export async function getRecentRace(): Promise<RecentRace | null> {
           teamColor: teamColorFromName(r.Constructor.name),
           time: `${Number.parseFloat(r.points).toFixed(0)} PTS`,
         }));
-      return { slug: recent.slug, name: recent.name, round: recent.round, podium };
+      return { slug: recent.slug, name: recent.name, round: getApiRound(recent), podium };
     }
   } catch (err) {
     console.warn("[f1lytics] recent race Jolpica fetch failed:", err);
@@ -206,7 +206,7 @@ export async function getRecentRace(): Promise<RecentRace | null> {
     return {
       slug: recent.slug,
       name: recent.name,
-      round: recent.round,
+      round: getApiRound(recent),
       podium: podium.map((p) => ({ ...p, time: null })),
     };
   } catch (err) {

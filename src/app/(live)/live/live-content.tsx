@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
-import { getNextEvent } from "@/lib/constants/circuits";
+import { formatRound, getNextEvent } from "@/lib/constants/circuits";
 import { CountdownTimer } from "@/components/shared/countdown-timer";
 import { ReplayBanner } from "@/components/live/replay-banner";
 import { teamColorForName } from "@/lib/constructor-map";
@@ -914,7 +914,7 @@ function IdleView({ lastRaceSessionKey }: { lastRaceSessionKey: number | null })
           <div style={{ marginTop: 20 }}>
             <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.24em" }}>
               NEXT · {nextRace.country.toUpperCase()} · ROUND{" "}
-              {String(nextRace.round).padStart(2, "0")}
+              {formatRound(nextRace)}
             </Mono>
             <div
               className="font-display"

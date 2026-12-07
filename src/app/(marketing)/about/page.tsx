@@ -71,7 +71,7 @@ export default function AboutPage() {
           <section>
             <div id="methodology" className="scroll-mt-24"><SectionHeader label="METHODOLOGY & LIMITATIONS" /></div>
             <div className="space-y-3" style={{ color: F1.fg2 }}>
-              <p>Race dates, rather than renumbered API rounds, are the stable join key across sources. Cancelled events keep their original local calendar slot.</p>
+              <p>Race dates, rather than renumbered API rounds, are the stable join key across sources. Cancelled events keep their original calendar slot but no round number, so rounds are numbered as on the official calendar.</p>
               <p>Qualifying classifications are the best available grid preview; post-qualifying penalties can still change the official starting order. Jolpica can lag after a session, and OpenF1 or detailed live timing may be locked during live running.</p>
               <p>When trustworthy sporting data is unavailable, F1lytics shows an honest empty state or explicit zero fallback. It does not invent results.</p>
             </div>

@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import Link from "next/link";
 import { countryCodeToFlag } from "@/lib/utils";
 import { CircuitMap } from "@/components/shared/circuit-map";
-import { CIRCUIT_LIST } from "@/lib/constants";
+import { CIRCUIT_LIST, formatRound } from "@/lib/constants";
 import { PageTransition } from "@/components/layout/page-transition";
 import { F1, Mono, Grid as BroadcastGrid } from "@/components/shared/broadcast";
 import { CircuitGlobeWrapper } from "./circuit-globe-wrapper";
@@ -36,7 +36,7 @@ export default function CircuitsPage() {
     name: circuit.name,
     fullName: circuit.fullName,
     country: circuit.country,
-    round: circuit.round,
+    roundLabel: formatRound(circuit),
     raceDate: circuit.raceDate,
     isSprint: circuit.isSprint,
   }));
@@ -100,7 +100,7 @@ export default function CircuitsPage() {
                       fontWeight: 700,
                     }}
                   >
-                    R{String(circuit.round).padStart(2, "0")}
+                    R{formatRound(circuit)}
                   </Mono>
                 </div>
                 {circuit.isSprint && !circuit.cancelled && (
