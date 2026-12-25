@@ -287,7 +287,7 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
   const openF1Drivers = new Set(laps.map((lap) => lap.driver_number)).size;
 
   // Before lights out there is nothing to report, so the page is about the circuit instead.
-  const hasRun = results.length > 0 || laps.length > 0 || raceState === "completed" || raceState === "cancelled";
+  const hasRun = results.length > 0 || laps.length > 0 || raceState === "completed";
   const guide = CIRCUIT_GUIDES[circuit.id];
   const lastEdition = season === CURRENT_SEASON ? getCircuits(ARCHIVE_SEASON).find((c) => c.id === circuit.id && !c.cancelled) : undefined;
   const cars = circuit.cancelled ? [] : getDrivers(season).map((driver) => ({ code: driver.abbreviation, color: getTeams(season)[driver.teamId].color }));
@@ -481,7 +481,7 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
         )}
         <RaceInsights results={results} />
 
-        {hasRun && (<>
+        {(hasRun || circuit.cancelled) && (<>
         {/* PODIUM */}
         <section
           className="relative"

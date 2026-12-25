@@ -26,6 +26,7 @@ const LABEL_GAP = 21;
 export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartProps) {
   const clipId = useId();
   const root = useRef<HTMLDivElement>(null);
+  const drawing = useRef<SVGSVGElement>(null);
   const [round, setRound] = useState<number | null>(null);
   const top = Math.ceil(Math.max(...lines.flatMap((line) => line.points)) / 100) * 100;
   const x = (index: number) => (index / rounds.length) * (WIDTH - RIGHT);
@@ -47,14 +48,16 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
   }, { scope: root });
 
   const onMove = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
+    // The drawing is wider than its box on phones, so measure the drawing.
+    const box = drawing.current?.getBoundingClientRect();
+    if (!box) return;
     const share = ((event.clientX - box.left) / box.width) * WIDTH / (WIDTH - RIGHT);
     setRound(Math.min(rounds.length, Math.max(1, Math.round(share * rounds.length))));
   };
 
   return (
     <div ref={root} className={styles.chart} onPointerMove={onMove} onPointerLeave={() => setRound(null)}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Points by round. Final totals: ${lines.map((line) => `${line.name} ${line.points[line.points.length - 1]}`).join(", ")}.`}>
+      <svg ref={drawing} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Points by round. Final totals: ${lines.map((line) => `${line.name} ${line.points[line.points.length - 1]}`).join(", ")}.`}>
         {Array.from({ length: top / 100 + 1 }, (_, i) => i * 100).map((value) => (
           <g key={value}>
             <line x1={0} x2={WIDTH - RIGHT} y1={y(value)} y2={y(value)} stroke="#27272A" vectorEffect="non-scaling-stroke" />
@@ -91,6 +94,11 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
           </dl>
         </div>
       )}
+      <ol className={styles.chartKey} aria-hidden>
+        {lines.map((line, i) => (
+          <li key={line.name} style={i === 0 ? { color: "#F4F4F5", fontWeight: 700, borderColor: championColor } : undefined}>{line.name} {line.points[line.points.length - 1]}</li>
+        ))}
+      </ol>
     </div>
   );
 }

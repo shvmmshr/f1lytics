@@ -70,6 +70,17 @@
 .chartTip dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin-top: 8px; }
 .chartTip dd { font-variant-numeric: tabular-nums; text-align: right; }
 
+.chartKey { display: none; }
+@media (max-width: 767px) {
+  /* Names inside the drawing shrink with it. Give the lines the full width and list the names below. */
+  .chart { overflow: hidden; }
+  .chart svg { width: 117.6%; }
+  .chart svg text { display: none; }
+  .chart .chartTip { left: 0 !important; right: auto !important; }
+  .chartKey { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; font-size: 14px; color: var(--color-text-secondary); }
+  .chartKey li { border-left: 3px solid #6e6e79; padding-left: 8px; }
+}
+
 .winners { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(84px, 8.1%), 1fr)); gap: 2px; margin-top: 36px; }
 .winner { display: grid; gap: 2px; min-height: 76px; padding: 10px 10px 8px; background: #18181d; border-top: 4px solid var(--team); transition: background 180ms; }
 .winner:hover { background: color-mix(in srgb, var(--team) 22%, #18181d); }

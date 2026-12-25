@@ -96,6 +96,13 @@ export async function getLatestSession(
   return sessions.length > 0 ? sessions[sessions.length - 1] : null;
 }
 
+/** The finished session that started last, whatever order the feed lists them in. */
+export function latestFinishedSession(sessions: readonly OpenF1Session[], now: number): OpenF1Session | undefined {
+  return sessions
+    .filter((s) => s.date_end && Date.parse(s.date_end) <= now)
+    .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start))[0];
+}
+
 /**
  * Resolve the session_key of the most recently COMPLETED race, for the live
  * page's replay/demo button. Returns null if none found.
@@ -104,15 +111,13 @@ export async function getLatestCompletedRaceKey(
   year = new Date().getFullYear()
 ): Promise<number | null> {
   try {
-    const sessions = await getSessions({ year, session_type: "Race" }, true);
-    const now = Date.now();
-    const past = sessions
-      .filter((s) => s.date_end && new Date(s.date_end).getTime() <= now)
-      .sort(
-        (a, b) =>
-          new Date(b.date_start).getTime() - new Date(a.date_start).getTime()
-      );
-    return past[0]?.session_key ?? null;
+    // Between seasons the newest finished race is in the previous calendar year.
+    for (const season of [year, year - 1]) {
+      const sessions = await getSessions({ year: season, session_type: "Race" }, true);
+      const latest = latestFinishedSession(sessions, Date.now());
+      if (latest) return latest.session_key;
+    }
+    return null;
   } catch (err) {
     console.error("[f1lytics] getLatestCompletedRaceKey failed:", err);
     return null;

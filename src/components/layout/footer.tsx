@@ -1,9 +1,9 @@
 import { F1, Mono } from "@/components/shared/broadcast";
 import { Logo } from "@/components/shared/logo";
 import Link from "next/link";
+import { CURRENT_SEASON } from "@/lib/season";
 
 export function Footer() {
-  const year = new Date().getFullYear();
   return (
     <footer
       style={{
@@ -25,7 +25,7 @@ export function Footer() {
           <Logo />
           <span style={{ width: 1, height: 12, background: F1.line }} />
           <Mono style={{ color: F1.fg3 }}>
-            {year} · UNOFFICIAL FAN PROJECT
+            {CURRENT_SEASON} · UNOFFICIAL FAN PROJECT
           </Mono>
         </div>
         <div className="flex items-center gap-4">
