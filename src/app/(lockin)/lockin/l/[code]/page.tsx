@@ -1,3 +1,4 @@
+import { CURRENT_SEASON } from "@/lib/season";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const league = env.lockInEnabled ? await getLeagueByCode(code).catch(() => null) : null;
   return createPageMetadata({
     title: league ? `${league.name}: Lock In League` : "Lock In League",
-    description: league ? `Join ${league.name} on Lock In and race your friends' F1 predictions across the 2026 season.` : "A private Lock In league.",
+    description: league ? `Join ${league.name} on Lock In and race your friends' F1 predictions across the ${CURRENT_SEASON} season.` : "A private Lock In league.",
     path: `/lockin/l/${code.toUpperCase()}`,
     noIndex: true,
   });

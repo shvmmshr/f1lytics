@@ -15,7 +15,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getBoardDrivers, labelForDriverId } from "@/lib/lockin/board-data";
 import { getProfile } from "@/lib/lockin/profile";
 import { countPlayers, getPicks, getRoundLeaderboard, getUserRoundScore } from "@/lib/lockin/queries";
-import { getRoundBySlug, getRoundState, getRounds, toRoundSummary } from "@/lib/lockin/rounds";
+import { getRoundBySlug, getRoundState, getOpenRound, toRoundSummary } from "@/lib/lockin/rounds";
 import { ensureSettled } from "@/lib/lockin/settle";
 import { createPageMetadata, SITE_URL } from "@/lib/seo/metadata";
 
@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const round = getRoundBySlug(slug);
   if (!round) return { title: "Not Found" };
   return createPageMetadata({
-    title: `Lock In: 2026 ${round.fullName} Predictions`,
-    description: `Call pole, the podium and fastest lap for the 2026 ${round.fullName}, then see who called it. Free, with leagues and a season leaderboard.`,
+    title: `Lock In: ${round.season} ${round.fullName} Predictions`,
+    description: `Call pole, the podium and fastest lap for the ${round.season} ${round.fullName}, then see who called it. Free, with leagues and a season leaderboard.`,
     path: `/lockin/${round.slug}`,
     imageEyebrow: `LOCK IN · ROUND ${String(round.round).padStart(2, "0")}`,
   });
@@ -62,14 +62,14 @@ export default async function LockInRoundPage({ params }: Props) {
       <>
         <RoundHeader round={summary} state={state} players={players} />
         <div style={{ padding: "clamp(16px, 3vw, 28px) clamp(12px, 3vw, 32px)" }}>
-          <PickBoard round={summary} drivers={getBoardDrivers(round.raceDate)} initialPicks={initialPicks} signedIn={user !== null} signInHref={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} />
+          <PickBoard round={summary} drivers={getBoardDrivers(round.raceDate)} initialPicks={initialPicks} initialShareId={picks?.shareId} signedIn={user !== null} signInHref={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} />
         </div>
       </>
     );
   }
 
   if (state === "upcoming") {
-    const open = getRounds().find((r) => r.lockAtMs > now);
+    const open = getOpenRound(now);
     return (
       <>
         <RoundHeader round={summary} state={state} players={players} />

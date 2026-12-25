@@ -1,6 +1,7 @@
-import { CIRCUIT_LIST, formatRound } from "@/lib/constants/circuits";
-import { DRIVER_LIST } from "@/lib/constants/drivers";
-import { TEAM_LIST, TEAMS } from "@/lib/constants/teams";
+import { formatRound, getCircuits } from "@/lib/constants/circuits";
+import { getDrivers } from "@/lib/constants/drivers";
+import { getTeams } from "@/lib/constants/teams";
+import { ARCHIVE_SEASON, CURRENT_SEASON, type Season } from "@/lib/season";
 import { GARAGE_LEGENDS, getGarageLegend } from "@/lib/garage/legends";
 import { ROOT_DESCRIPTION, ROOT_TITLE } from "./metadata";
 
@@ -18,34 +19,40 @@ export function socialCardModel(input: SocialCardInput = {}): SocialCardModel {
   const rawPath = input.path?.startsWith("/") && !input.path.startsWith("//") && !/[\\\x00-\x1F]/.test(input.path) ? input.path : "/";
   const url = new URL(rawPath, "https://f1lytics.com");
   const path = url.pathname;
-  const activeRaces = CIRCUIT_LIST.filter(c => !c.cancelled);
+  const parts = path.split("/").slice(1);
+  const season: Season = parts[0] === String(ARCHIVE_SEASON) ? ARCHIVE_SEASON : CURRENT_SEASON;
+  const [area, slug] = season === ARCHIVE_SEASON ? parts.slice(1) : parts;
+  const circuits = getCircuits(season);
+  const drivers = getDrivers(season);
+  const teams = getTeams(season);
+  const teamList = Object.values(teams);
+  const activeRaces = circuits.filter(c => !c.cancelled);
   const card: SocialCardModel = {
     path: cleanSocialText(path, 56), title: cleanSocialText(input.title, 112) || ROOT_TITLE,
     description: cleanSocialText(input.description, 220) || ROOT_DESCRIPTION,
-    eyebrow: cleanSocialText(input.eyebrow, 60) || "2026 FORMULA 1",
+    eyebrow: cleanSocialText(input.eyebrow, 60) || `${season} FORMULA 1`,
     accent: "#FF1801",
-    stats: [{ label: "RACES", value: String(activeRaces.length) }, { label: "DRIVERS", value: String(DRIVER_LIST.length) }, { label: "TEAMS", value: String(TEAM_LIST.length) }],
+    stats: [{ label: "RACES", value: String(activeRaces.length) }, { label: "DRIVERS", value: String(drivers.length) }, { label: "TEAMS", value: String(teamList.length) }],
   };
 
-  const [, area, slug] = path.split("/");
   if (area === "drivers" && slug) {
-    const driver = DRIVER_LIST.find(d => d.slug === slug);
-    const team = driver ? TEAMS[driver.teamId] : undefined;
+    const driver = drivers.find(d => d.slug === slug);
+    const team = driver ? teams[driver.teamId] : undefined;
     if (driver && team) {
       card.accent = team.color;
-      card.stats = [{ label: "CAR NUMBER", value: `#${driver.number}` }, { label: "TEAM", value: team.name }, { label: "SEASON", value: "2026" }];
+      card.stats = [{ label: "CAR NUMBER", value: `#${driver.number}` }, { label: "TEAM", value: team.name }, { label: "SEASON", value: String(season) }];
     }
   } else if (area === "teams" && slug) {
-    const team = TEAM_LIST.find(t => t.slug === slug);
+    const team = teamList.find(t => t.slug === slug);
     if (team) {
       card.accent = team.color;
-      card.stats = [{ label: "ENGINE", value: team.engine }, { label: "DRIVERS", value: String(team.drivers.length) }, { label: "SEASON", value: "2026" }];
+      card.stats = [{ label: "ENGINE", value: team.engine }, { label: "DRIVERS", value: String(team.drivers.length) }, { label: "SEASON", value: String(season) }];
     }
   } else if ((area === "races" || area === "circuits") && slug) {
-    const circuit = CIRCUIT_LIST.find(c => c.slug === slug);
+    const circuit = circuits.find(c => c.slug === slug);
     if (circuit) {
       const date = new Date(`${circuit.raceDate}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" }).toUpperCase();
-      card.stats = [{ label: "ROUND", value: formatRound(circuit) }, { label: circuit.cancelled ? "ORIGINAL DATE" : "RACE DATE", value: `${date} 2026` }, { label: "WEEKEND", value: circuit.cancelled ? "CANCELLED" : circuit.isSprint ? "SPRINT" : "GRAND PRIX" }];
+      card.stats = [{ label: "ROUND", value: formatRound(circuit) }, { label: circuit.cancelled ? "ORIGINAL DATE" : "RACE DATE", value: `${date} ${season}` }, { label: "WEEKEND", value: circuit.cancelled ? "CANCELLED" : circuit.isSprint ? "SPRINT" : "GRAND PRIX" }];
     }
   } else if (area === "garage") {
     if (url.searchParams.has("car")) {
@@ -60,7 +67,7 @@ export function socialCardModel(input: SocialCardInput = {}): SocialCardModel {
       card.stats = [{ label: "LEGENDARY CARS", value: String(GARAGE_LEGENDS.length) }, { label: "WORLD CHAMPIONS", value: String(new Set(GARAGE_LEGENDS.map(c => c.driver)).size) }, { label: "THE COLLECTION", value: `${Math.min(...years)}–${Math.max(...years)}` }];
     }
   } else if (area === "calendar" || area === "races") {
-    card.stats = [{ label: "SCHEDULED SLOTS", value: String(CIRCUIT_LIST.length) }, { label: "ACTIVE RACES", value: String(activeRaces.length) }, { label: "SPRINT WEEKENDS", value: String(activeRaces.filter(c => c.isSprint).length) }];
+    card.stats = [{ label: "SCHEDULED SLOTS", value: String(circuits.length) }, { label: "ACTIVE RACES", value: String(activeRaces.length) }, { label: "SPRINT WEEKENDS", value: String(activeRaces.filter(c => c.isSprint).length) }];
   } else if (area === "live") {
     card.stats = [{ label: "FOLLOW", value: "POSITIONS" }, { label: "ANALYSE", value: "LAP TIMES" }, { label: "REVISIT", value: "SESSIONS" }];
   }

@@ -2,29 +2,36 @@ import { nowMs } from "@/lib/clock";
 import { ChampionCelebration } from "@/components/home/champion-celebration";
 import { showChampion } from "@/lib/home/champion";
 import { Hero } from "@/components/home/hero";
-import { SeasonCalendarStrip } from "@/components/home/season-calendar-strip";
+import { SeasonArchiveSection } from "@/components/home/season-archive-section";
+import { SeasonTour } from "@/components/home/season-tour";
+import { WhatsNew } from "@/components/home/whats-new";
+import { GridLineup } from "@/components/home/grid-lineup";
+import { LockInTeaser } from "@/components/home/lock-in-teaser";
+import outlines from "@/lib/data/circuit-outlines.json";
+import { getTourStops } from "@/lib/home/tour-stops";
+import { getStatsSeason } from "@/lib/season-state";
+import { CURRENT_SEASON } from "@/lib/season";
 import { NewsStrip } from "@/components/home/news-strip";
-import { StatsRow } from "@/components/home/stats-row";
 import {
   getDriverStandings,
   getConstructorStandings,
   getSprintResults,
 } from "@/lib/api/jolpica";
 import { getStartingGrid, getRecentRace, type RecentRace } from "@/lib/api/weekend";
-import { getNextEvent, getApiRound } from "@/lib/constants";
+import { DRIVER_LIST, TEAMS, getNextEvent, getApiRound } from "@/lib/constants";
 import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import type { WeekendInfo } from "@/components/home/hero";
 import { createPageMetadata, ROOT_TITLE } from "@/lib/seo/metadata";
 import { env } from "@/lib/env";
-import { getOpenRound } from "@/lib/lockin/rounds";
+import { getOpenRound, toRoundSummary } from "@/lib/lockin/rounds";
 
 // State-aware description so the homepage snippet matches what the hero shows
 // during race weekends (title stays the strong root default).
 export async function generateMetadata(): Promise<import("next").Metadata> {
   const next = getNextEvent()?.circuit;
   const description = next
-      ? `Formula 1 2026 standings, results and telemetry. Next up: the ${next.fullName} at ${next.name} — schedule, starting grid and live timing on F1lytics.`
-      : "Formula 1 2026 standings, race results, telemetry and live timing — the full season in one place on F1lytics.";
+      ? `The ${CURRENT_SEASON} Formula 1 season: calendar, standings, results and telemetry. Next up is the ${next.fullName} at ${next.name}. Every ${CURRENT_SEASON - 1} result is here too.`
+      : `Formula 1 ${CURRENT_SEASON} standings, race results, telemetry and live timing, with the full season in one place.`;
   return createPageMetadata({
     title: ROOT_TITLE,
     description,
@@ -37,13 +44,14 @@ export async function generateMetadata(): Promise<import("next").Metadata> {
 export const revalidate = 300;
 
 export default async function Home() {
+  const shown = getStatsSeason(CURRENT_SEASON, nowMs());
   let driverStandings: { position: number; name: string; teamId: string; points: number }[] = [];
   let constructorStandings: typeof driverStandings = [];
 
   try {
     const [drivers, constructors] = await Promise.all([
-      getDriverStandings("2026").catch((error) => { console.warn("[f1lytics] home drivers unavailable:", error); return []; }),
-      getConstructorStandings("2026").catch((error) => { console.warn("[f1lytics] home constructors unavailable:", error); return []; }),
+      getDriverStandings(String(shown)).catch((error) => { console.warn("[f1lytics] home drivers unavailable:", error); return []; }),
+      getConstructorStandings(String(shown)).catch((error) => { console.warn("[f1lytics] home constructors unavailable:", error); return []; }),
     ]);
 
     if (drivers.length > 0) {
@@ -98,7 +106,7 @@ export default async function Home() {
     const [grid, sprint, recent] = await Promise.all([
       circuit ? getStartingGrid(circuit) : Promise.resolve(null),
       circuit?.isSprint
-        ? getSprintResults("2026", String(getApiRound(circuit))).catch((error) => { console.warn("[f1lytics] home sprint unavailable:", error); return null; })
+        ? getSprintResults(String(CURRENT_SEASON), String(getApiRound(circuit))).catch((error) => { console.warn("[f1lytics] home sprint unavailable:", error); return null; })
         : Promise.resolve(null),
       getRecentRace(),
     ]);
@@ -120,6 +128,9 @@ export default async function Home() {
     // Weekend banner still renders without highlights.
   }
 
+  const cars = DRIVER_LIST.map((driver) => ({ code: driver.abbreviation, color: TEAMS[driver.teamId].color }));
+  const openRound = getOpenRound(nowMs());
+
   return (
     <>
       {showChampion(nowMs()) && <ChampionCelebration />}
@@ -130,12 +141,18 @@ export default async function Home() {
         constructorStandings={constructorStandings}
         weekend={weekend}
         recentRace={recentRace}
-        lockInOpen={env.lockInEnabled && getOpenRound(Date.now()) !== undefined}
+        lockInOpen={env.lockInEnabled && openRound !== undefined}
+        standingsSeason={shown}
+        outline={nextCircuit ? outlines[nextCircuit.id] : null}
+        cars={cars}
       />
       <div className="space-y-0">
-        <SeasonCalendarStrip />
+        <SeasonArchiveSection />
+        <SeasonTour season={CURRENT_SEASON} stops={getTourStops()} cars={cars} />
+        <WhatsNew />
+        <GridLineup />
+        <LockInTeaser round={openRound ? toRoundSummary(openRound) : null} accountsOpen={env.lockInEnabled} />
         <NewsStrip />
-        <StatsRow />
         {/* Single data-source attribution for the whole site (kept off the
             navbar/footer/ticker on purpose — mentioned once, small, here). */}
         <div
@@ -149,7 +166,7 @@ export default async function Home() {
             borderTop: "1px solid #27272A",
           }}
         >
-          DATA · OPENF1 + JOLPICA-F1 + F1 LIVE TIMING — NOT AFFILIATED WITH FORMULA 1
+          DATA FROM OPENF1, JOLPICA-F1 AND F1 LIVE TIMING. NOT AFFILIATED WITH FORMULA 1.
         </div>
       </div>
     </>

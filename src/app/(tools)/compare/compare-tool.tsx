@@ -324,7 +324,7 @@ function DriverSelector({
           {DRIVER_LIST.map((d) => (
             <SelectItem key={d.id} value={d.id} disabled={d.id === exclude}>
               {d.firstName} {d.lastName}
-              {TEAMS[d.teamId] ? ` — ${TEAMS[d.teamId].name}` : ""}
+              {TEAMS[d.teamId] ? `, ${TEAMS[d.teamId].name}` : ""}
             </SelectItem>
           ))}
         </SelectContent>

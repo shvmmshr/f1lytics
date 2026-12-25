@@ -1,3 +1,4 @@
+import { CURRENT_SEASON } from "@/lib/season";
 import Link from "next/link";
 import { F1, Mono } from "@/components/shared/broadcast";
 import { ComingSoon } from "@/components/lockin/coming-soon";
@@ -11,7 +12,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const dynamic = "force-dynamic";
 
 export const metadata = createPageMetadata({
-  title: "Lock In Leaderboard: 2026 F1 Predictions Standings",
+  title: `Lock In Leaderboard: ${CURRENT_SEASON} F1 Predictions Standings`,
   description: "Season standings for Lock In, the free F1 predictions game on F1lytics, plus the latest round's scores.",
   path: "/lockin/leaderboard",
   imageEyebrow: "LOCK IN LEADERBOARD",
@@ -31,7 +32,7 @@ export default async function LeaderboardPage() {
   return (
     <>
       <header style={{ padding: "clamp(28px, 5vw, 44px) clamp(16px, 4vw, 32px) 24px", borderBottom: `1px solid ${F1.line}` }}>
-        <Mono style={{ fontSize: 11, color: F1.red, letterSpacing: "0.22em", fontWeight: 700 }}>LOCK IN · 2026</Mono>
+        <Mono style={{ fontSize: 11, color: F1.red, letterSpacing: "0.22em", fontWeight: 700 }}>LOCK IN · {CURRENT_SEASON}</Mono>
         <h1 className="font-display mt-3 uppercase" style={{ fontSize: "clamp(40px, 8vw, 88px)", fontWeight: 700, lineHeight: 0.9, letterSpacing: "-0.04em", margin: "12px 0 0" }}>
           Leaderboard<span style={{ color: F1.red }}>.</span>
         </h1>

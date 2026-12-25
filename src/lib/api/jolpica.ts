@@ -14,7 +14,14 @@ import type {
 } from "./types";
 
 import { fetchWithRetry } from "./fetch-retry";
+import { getSeasonArchive } from "./season-archive";
+import { CURRENT_SEASON } from "@/lib/season";
 import packageJson from "../../../package.json";
+
+/** Results in the running season change after every session; finished ones do not. */
+function isRunningSeason(season: string): boolean {
+  return season === "current" || season === String(CURRENT_SEASON);
+}
 
 const BASE_URL = "https://api.jolpi.ca/ergast/f1";
 
@@ -35,7 +42,7 @@ async function fetchJolpica<T>(
 
   const res = await fetchWithRetry(url, {
     headers: { "User-Agent": USER_AGENT },
-    next: { revalidate, tags: /^\/(?:2026|current)(?:\/|\.)/.test(path) ? ["f1-current-season"] : [] },
+    next: { revalidate, tags: isRunningSeason(path.split(/[/.]/)[1]) ? ["f1-current-season"] : [] },
   });
 
   if (!res.ok) {
@@ -75,6 +82,12 @@ export async function getRaceResults(
   season: string,
   round?: string
 ): Promise<RaceResult[]> {
+  const archive = getSeasonArchive(season);
+  if (archive) {
+    const races = await archive.results();
+    return round ? races.filter((race) => race.round === round) : races;
+  }
+
   if (round) {
     // 5-min cache so a just-finished race's results appear promptly.
     const data = await fetchJolpica<RaceTable>(`/${season}/${round}/results.json`, 300);
@@ -89,7 +102,7 @@ export async function getRaceResults(
   while (offset < total) {
     const data = await fetchJolpica<RaceTable>(
       `/${season}/results.json?limit=${LIMIT}&offset=${offset}`,
-      season === "2026" || season === "current" ? 300 : 86400
+      isRunningSeason(season) ? 300 : 86400
     );
     total = Number.parseInt(data.MRData.total, 10) || 0;
     const races = data.MRData.RaceTable.Races;
@@ -124,6 +137,9 @@ export async function getDriverStandings(
   season: string = "current",
   revalidate: number = 300
 ): Promise<DriverStanding[]> {
+  const archive = getSeasonArchive(season);
+  if (archive) return archive.driverStandings();
+
   const data = await fetchJolpica<StandingsTable>(
     `/${season}/driverStandings.json`,
     revalidate
@@ -142,6 +158,9 @@ export async function getConstructorStandings(
   season: string = "current",
   revalidate: number = 300
 ): Promise<ConstructorStanding[]> {
+  const archive = getSeasonArchive(season);
+  if (archive) return archive.constructorStandings();
+
   const data = await fetchJolpica<StandingsTable>(
     `/${season}/constructorStandings.json`,
     revalidate
@@ -158,6 +177,9 @@ export async function getQualifyingResults(
   season: string,
   round: string
 ): Promise<QualifyingResult[]> {
+  const archive = getSeasonArchive(season);
+  if (archive) return (await archive.qualifying()).filter((race) => race.round === round);
+
   const data = await fetchJolpica<QualifyingTable>(
     `/${season}/${round}/qualifying.json`,
     300
@@ -176,6 +198,9 @@ export async function getQualifyingResults(
 export async function getAllQualifyingResults(
   season: string
 ): Promise<QualifyingResult[]> {
+  const archive = getSeasonArchive(season);
+  if (archive) return archive.qualifying();
+
   const LIMIT = 100;
   const byRound = new Map<string, QualifyingResult>();
   let offset = 0;
@@ -184,7 +209,7 @@ export async function getAllQualifyingResults(
   while (offset < total) {
     const data = await fetchJolpica<QualifyingTable>(
       `/${season}/qualifying.json?limit=${LIMIT}&offset=${offset}`,
-      season === "2026" || season === "current" ? 300 : 86400
+      isRunningSeason(season) ? 300 : 86400
     );
     total = Number.parseInt(data.MRData.total, 10) || 0;
     const races = data.MRData.RaceTable.Races;
@@ -219,6 +244,9 @@ export async function getSprintResults(
   season: string,
   round: string
 ): Promise<SprintRace | null> {
+  const archive = getSeasonArchive(season);
+  if (archive) return (await archive.sprints()).find((race) => race.round === round) ?? null;
+
   const data = await fetchJolpica<SprintTable>(
     `/${season}/${round}/sprint.json`,
     300
@@ -243,6 +271,9 @@ export async function getLastRaceResult(): Promise<RaceResult | null> {
 
 /** Full-season sprint classifications, paginated by driver row just like races. */
 export async function getAllSprintResults(season: string): Promise<SprintRace[]> {
+  const archive = getSeasonArchive(season);
+  if (archive) return archive.sprints();
+
   const limit = 100;
   const byRound = new Map<string, SprintRace>();
   let offset = 0;
@@ -250,7 +281,7 @@ export async function getAllSprintResults(season: string): Promise<SprintRace[]>
   while (offset < total) {
     const data = await fetchJolpica<SprintTable>(
       `/${season}/sprint.json?limit=${limit}&offset=${offset}`,
-      season === "2026" || season === "current" ? 300 : 86400,
+      isRunningSeason(season) ? 300 : 86400,
     );
     total = Number.parseInt(data.MRData.total, 10) || 0;
     const races = data.MRData.RaceTable.Races;

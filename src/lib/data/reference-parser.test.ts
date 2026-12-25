@@ -1,7 +1,8 @@
+import { CURRENT_SEASON } from "@/lib/season";
 import { describe, expect, it } from "vitest";
-import { matchesDriverReference, resolveDriverReferenceNumber, parseCircuitReference, parseTeamReference, referenceGrid, referenceText, trustedCircuitImage, validateScheduleRefresh, type CircuitReference } from "./reference-parser";
+import { matchesDriverReference, resolveDriverReferenceNumber, parseCircuitReference, parseTeamReference, referenceGrid, referenceText, trustedCircuitImage, validateScheduleRefresh, type CircuitReference , REFERENCE_SEASON } from "./reference-parser";
 import reference from "./circuit-reference.json";
-import schedules from "./session-reference.json";
+import schedules from "./archive/2026/session-reference.json";
 import manifest from "../../../scripts/reference-manifest.json";
 
 const grid = (pairs: [string, string, string?][]) => pairs.map(([k, v, extra]) => `<dt class="label">${k}</dt><dd><strong>${v}</strong></dd>${extra ? `<span>${extra}</span>` : ""}`).join("\n");
@@ -32,17 +33,26 @@ describe("reference refresh source guards", () => {
     for (const marker of ["--", "—", "N/A"]) {
       const warnings: string[] = [];
       const previous = { ...established, raceDistance: 306.183 };
-      const result = parseCircuitReference(unavailableRecord.replace("--", marker), previous, { onPreservedLapRecord: warning => warnings.push(warning) });
+      const result = parseCircuitReference(unavailableRecord.replace("--", marker), previous, { onPreserved: warning => warnings.push(warning) });
       expect(result).toEqual({ ...previous, raceLaps: 58, raceDistance: 306.188 });
       expect(previous.raceDistance).toBe(306.183);
       expect(warnings).toHaveLength(1);
       expect(warnings[0]).toContain(`(${marker}); preserved verified 1:25.637 by Kevin Magnussen (2024)`);
     }
   });
+  it("keeps reviewed race laps and distance while the official fields are blank", () => {
+    const warnings: string[] = [];
+    const html = circuit.replace(">57<", "><").replace("308.399km", "TBC");
+    const result = parseCircuitReference(html, reference.madrid, { onPreserved: (warning) => warnings.push(warning) });
+    expect(result).toMatchObject({ raceLaps: reference.madrid.raceLaps, raceDistance: reference.madrid.raceDistance });
+    expect(warnings).toHaveLength(2);
+    expect(() => parseCircuitReference(html, reference.madrid)).toThrow();
+  });
+  it("follows the site season", () => { expect(REFERENCE_SEASON).toBe(CURRENT_SEASON); expect(manifest.season).toBe(CURRENT_SEASON); });
   it("leaves a maiden circuit empty without a preservation warning", () => {
     const warnings: string[] = [];
     const html = circuit.replace("1:32.000", "--").replace("<span>Test Driver (2026)</span>", "");
-    const result = parseCircuitReference(html, maiden, { onPreservedLapRecord: warning => warnings.push(warning) });
+    const result = parseCircuitReference(html, maiden, { onPreserved: warning => warnings.push(warning) });
     expect(result.lapRecord).toBe("—");
     expect(result.lapRecordHolder).toBe("—");
     expect(result.lapRecordYear).toBeUndefined();
@@ -50,7 +60,7 @@ describe("reference refresh source guards", () => {
   });
   it("keeps malformed sources fatal even when preservation is enabled", () => {
     const warnings: string[] = [];
-    const options = { onPreservedLapRecord: (warning: string) => warnings.push(warning) };
+    const options = { onPreserved: (warning: string) => warnings.push(warning) };
     for (const html of [
       "<html>Access denied</html>",
       unavailableRecord.replace("Fastest lap time", "Missing field"),
@@ -65,21 +75,21 @@ describe("reference refresh source guards", () => {
   it("never preserves a record across identity or layout changes", () => {
     const warnings: string[] = [];
     for (const html of [unavailableRecord.replace("2009", "2010"), unavailableRecord.replace("5.281km", "5.280km")]) {
-      expect(() => parseCircuitReference(html, established, { onPreservedLapRecord: warning => warnings.push(warning) })).toThrow(/identity or layout/);
+      expect(() => parseCircuitReference(html, established, { onPreserved: warning => warnings.push(warning) })).toThrow(/identity or layout/);
     }
     expect(warnings).toEqual([]);
   });
   it("does not preserve incomplete or invalid saved records", () => {
     const warnings: string[] = [];
     for (const invalid of [{ lapRecord: "1:99.000" }, { lapRecord: "0:00.000" }, { lapRecordHolder: "—" }, { lapRecordHolder: "" }, { lapRecordHolder: "  " }, { lapRecordYear: undefined }, { lapRecordYear: 3026 }, { lapRecordYear: 1949 }, { lapRecordYear: 2024.5 }]) {
-      expect(() => parseCircuitReference(unavailableRecord, { ...established, ...invalid }, { onPreservedLapRecord: warning => warnings.push(warning) })).toThrow(/invalid saved/);
+      expect(() => parseCircuitReference(unavailableRecord, { ...established, ...invalid }, { onPreserved: warning => warnings.push(warning) })).toThrow(/invalid saved/);
     }
     expect(warnings).toEqual([]);
   });
   it("accepts a newly published record without a preservation warning", () => {
     const warnings: string[] = [];
     const html = unavailableRecord.replace("--", "1:25.000") + "<span>Test Driver (2026)</span>";
-    const result = parseCircuitReference(html, established, { onPreservedLapRecord: warning => warnings.push(warning) });
+    const result = parseCircuitReference(html, established, { onPreserved: warning => warnings.push(warning) });
     expect(result).toEqual({ ...established, raceLaps: 58, raceDistance: 306.188, lapRecord: "1:25.000", lapRecordHolder: "Test Driver", lapRecordYear: 2026 });
     expect(warnings).toEqual([]);
   });

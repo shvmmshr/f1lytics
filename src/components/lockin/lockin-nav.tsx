@@ -4,28 +4,31 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { F1 } from "@/components/shared/broadcast";
 
-const ITEMS = [
-  { href: "/lockin", label: "THIS ROUND", exact: true },
-  { href: "/lockin/leaderboard", label: "LEADERBOARD" },
-  { href: "/lockin/leagues", label: "LEAGUES" },
-];
+interface Item { href: string; label: string; exact?: boolean }
 
-export function LockInNav({ signedIn, displayName }: { signedIn: boolean; displayName: string | null }) {
+const OPEN_ITEMS: Item[] = [{ href: "/lockin", label: "This round", exact: true }, { href: "/lockin/daily", label: "Pit Wall" }];
+const ACCOUNT_ITEMS: Item[] = [{ href: "/lockin/leaderboard", label: "Leaderboard" }, { href: "/lockin/leagues", label: "Leagues" }];
+const RULES: Item = { href: "/lockin/rules", label: "Rules" };
+
+export function LockInNav({ accountsOpen, signedIn, displayName }: { accountsOpen: boolean; signedIn: boolean; displayName: string | null }) {
   const pathname = usePathname();
-  const items = [...ITEMS, signedIn ? { href: "/lockin/account", label: displayName ? displayName.toUpperCase() : "ACCOUNT" } : { href: `/lockin/sign-in?next=${encodeURIComponent(pathname)}`, label: "SIGN IN" }];
+  const account: Item = signedIn
+    ? { href: "/lockin/account", label: displayName ?? "Account" }
+    : { href: `/lockin/sign-in?next=${encodeURIComponent(pathname)}`, label: "Sign in" };
+  const items = accountsOpen ? [...OPEN_ITEMS, ...ACCOUNT_ITEMS, RULES, account] : [...OPEN_ITEMS, RULES];
   return (
-    <nav aria-label="Lock In" className="flex overflow-x-auto" style={{ borderBottom: `1px solid ${F1.line}`, background: F1.bg }}>
+    <nav aria-label="Lock In" className="flex overflow-x-auto overflow-y-hidden" style={{ borderBottom: `1px solid ${F1.line}`, background: F1.bg }}>
       {items.map((item) => {
-        const active = "exact" in item && item.exact ? pathname === item.href : pathname.startsWith(item.href.split("?")[0]);
+        const active = item.exact ? pathname === item.href : pathname.startsWith(item.href.split("?")[0]);
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className="relative shrink-0 font-mono transition-colors hover:text-white"
-            style={{ padding: "14px 16px", fontSize: 11, letterSpacing: "0.16em", color: active ? F1.fg : F1.fg2, borderRight: `1px solid ${F1.line}`, fontWeight: active ? 700 : 500 }}
+            className="relative flex min-h-12 shrink-0 items-center transition-colors hover:text-white"
+            style={{ padding: "0 18px", fontSize: 15, color: active ? F1.fg : F1.fg2, borderRight: `1px solid ${F1.line}`, fontWeight: active ? 700 : 500 }}
           >
-            {active && <span aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: 2, background: F1.red }} />}
+            {active && <span aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 2, background: F1.red }} />}
             {item.label}
           </Link>
         );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ARCHIVE_SEASON, CURRENT_SEASON } from "@/lib/season";
 import { F1, Mono, Grid as BroadcastGrid, SectionHeader } from "@/components/shared/broadcast";
 import { JsonLd } from "@/components/shared/json-ld";
 import { createPageMetadata, absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/seo/metadata";
@@ -44,7 +45,7 @@ export default function AboutPage() {
             DATA WITH CONTEXT<span style={{ color: F1.red }}>.</span>
           </h1>
           <p className="mt-5 max-w-3xl text-lg" style={{ color: F1.fg2 }}>
-            F1lytics is an unofficial, open-source Formula 1 analytics and timing project built to make the 2026 season easier to explore.
+            F1lytics is an unofficial, open-source Formula 1 analytics and timing project built to make the {CURRENT_SEASON} season easier to explore, with {ARCHIVE_SEASON} kept in full in the <Link className="underline hover:text-white" href="/2026">season archive</Link>.
           </p>
         </header>
 
@@ -100,6 +101,11 @@ export default function AboutPage() {
                 GitHub
               </a>
               . Corrections can be reported there with a source and the affected page.
+            </p>
+            <p className="mt-4" style={{ color: F1.fg2 }}>
+              Animated track outlines come from{" "}
+              <a className="underline hover:text-white" href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer">f1-circuits</a>{" "}
+              by Tomislav Bacinger, used under the MIT licence.
             </p>
           </section>
 

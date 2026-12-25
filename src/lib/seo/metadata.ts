@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { CURRENT_SEASON } from "@/lib/season";
 import { socialImagePath, versionedImagePath } from "./social-url";
 
 export const SITE_NAME = "F1lytics";
 export const SITE_URL = "https://f1lytics.com";
 export const SITE_LOCALE = "en_US";
-export const ROOT_TITLE = "F1lytics · 2026 Formula 1 Stats & Standings";
+export const ROOT_TITLE = `F1lytics · ${CURRENT_SEASON} Formula 1 Stats & Standings`;
 export const ROOT_DESCRIPTION =
-  "Standings, race results, driver and team stats, telemetry, and the full 2026 Formula 1 calendar in one place, plus live timing when sessions are running.";
+  `Standings, race results, driver and team stats, telemetry, and the full ${CURRENT_SEASON} Formula 1 calendar in one place, plus live timing when sessions are running.`;
 
 export interface PageMetadataInput {
   title: string;

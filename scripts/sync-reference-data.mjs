@@ -7,7 +7,12 @@ import { matchesDriverReference, resolveDriverReferenceNumber, parseCircuitRefer
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = async path => JSON.parse(await readFile(join(root, path), "utf8"));
 const manifest = await read("scripts/reference-manifest.json");
-if (new Date().getUTCFullYear() !== manifest.season) throw Error("Season rollover requires a reviewed source manifest");
+const now = new Date();
+// The new manifest goes live in the December before its season.
+const offSeason = now.getUTCFullYear() === manifest.season - 1 && now.getUTCMonth() === 11;
+if (now.getUTCFullYear() !== manifest.season && !offSeason) throw Error("Season rollover requires a reviewed source manifest");
+const openerDate = manifest.circuits.filter(c => !c.cancelled).map(c => c.date).sort()[0];
+const beforeOpener = now.toISOString().slice(0, 10) <= openerDate;
 const previous = {
   circuits: await read("src/lib/data/circuit-reference.json"),
   teams: await read("src/lib/data/team-reference.json"),
@@ -47,6 +52,12 @@ async function download(url, image = false) {
   }
 }
 
+/** Before the first race the results feed has no season to serve and answers 404. */
+async function seasonFeed(path) {
+  try { return JSON.parse((await download(`https://api.jolpi.ca/ergast/f1/${manifest.season}${path}`)).toString()); }
+  catch (error) { if (beforeOpener && error.message === "Source returned 404") return {}; throw error; }
+}
+
 function changed(group, id, value) {
   if (JSON.stringify(previous[group][id]) !== JSON.stringify(value)) changes.push(`${group}/${id}`);
   next[group][id] = value;
@@ -57,7 +68,7 @@ const tasks = [
   ...manifest.circuits.map(circuit => async () => {
     const html = (await download(circuit.source)).toString("utf8");
     const candidate = parseCircuitReference(html, previous.circuits[circuit.id], {
-      onPreservedLapRecord: warning => warnings.push(`${circuit.id}: ${warning}`),
+      onPreserved: warning => warnings.push(`${circuit.id}: ${warning}`),
     });
     if (candidate.firstGrandPrix !== previous.circuits[circuit.id].firstGrandPrix) throw Error("Circuit identity/history changed; review its source mapping");
     if (candidate.length !== previous.circuits[circuit.id].length) {
@@ -78,9 +89,12 @@ const tasks = [
   }),
   ...manifest.teams.map(team => async () => {
     const html = (await download(team.url)).toString("utf8");
-    changed("teams", team.id, parseTeamReference(html));
+    const facts = parseTeamReference(html);
+    // Team pages change piecemeal over the winter (names, sponsors, engines); a person checks those.
+    if (beforeOpener && JSON.stringify(facts) !== JSON.stringify(previous.teams[team.id])) warnings.push(`${team.id}: official team facts differ before the season starts; review ${JSON.stringify(facts)}`);
+    else changed("teams", team.id, facts);
     const drivers = [...new Set([...html.matchAll(/href="\/en\/drivers\/([^"/]+)"/g)].map(match => match[1]))];
-    if (JSON.stringify([...drivers].sort()) !== JSON.stringify([...team.drivers].sort())) review.push(`${team.id}: official driver lineup changed; reconcile driver IDs, assets and Lock In eligibility`);
+    if (JSON.stringify([...drivers].sort()) !== JSON.stringify([...team.drivers].sort())) (beforeOpener ? warnings : review).push(`${team.id}: official driver lineup changed; reconcile driver IDs, assets and Lock In eligibility`);
   }),
 ];
 await Promise.all(Array.from({ length: 3 }, async () => {
@@ -91,11 +105,12 @@ await Promise.all(Array.from({ length: 3 }, async () => {
 }));
 
 try {
-  const data = JSON.parse((await download(`https://api.jolpi.ca/ergast/f1/${manifest.season}/last/results.json`)).toString());
+  const data = await seasonFeed("/last/results.json");
   const race = data.MRData?.RaceTable?.Races?.[0];
   const event = manifest.circuits.find(c => c.date === race?.date && !c.cancelled);
-  if (!race || race.season !== String(manifest.season) || !event) throw Error("Latest classification did not match the active calendar");
-  for (const result of race.Results ?? []) {
+  if (!race && beforeOpener) warnings.push("No race has been run yet; driver numbers were not cross-checked");
+  else if (!race || race.season !== String(manifest.season) || !event) throw Error("Latest classification did not match the active calendar");
+  for (const result of race?.Results ?? []) {
     if (!/^[a-z][a-z0-9_]{1,40}$/.test(result.Driver?.driverId ?? "")) throw Error("Invalid driver identity");
     const confirmed = manifest.confirmedSubstitutions?.find(item => item.dates.includes(race.date) && item.sourceId === result.Driver.driverId);
     const driver = manifest.drivers.find(d => matchesDriverReference(d, result.Driver));
@@ -105,11 +120,14 @@ try {
     const actualTeam = result.Constructor?.constructorId === "rb" ? "racing_bulls" : result.Constructor?.constructorId;
     if (actualTeam && actualTeam !== driver.teamId && confirmed?.teamId !== actualTeam) review.push(`${driver.id}: latest race team differs from the listed season team; review temporary entry or permanent transfer`);
   }
-  const scheduleData = JSON.parse((await download(`https://api.jolpi.ca/ergast/f1/${manifest.season}.json?limit=100`)).toString());
-  const schedule = scheduleData.MRData?.RaceTable?.Races;
-  if (!Array.isArray(schedule) || schedule.length < 15) throw Error("Incomplete season schedule");
+  const scheduleData = await seasonFeed(".json?limit=100");
+  const schedule = scheduleData.MRData?.RaceTable?.Races ?? (beforeOpener ? [] : undefined);
+  if (!Array.isArray(schedule)) throw Error("Malformed season schedule");
+  const published = schedule.length >= 15;
+  if (!published && !beforeOpener) throw Error("Incomplete season schedule");
+  if (!published) warnings.push(`Upstream lists ${schedule.length} rounds so far; the calendar was not cross-checked`);
   const dates = new Set(schedule.map(r => r.date));
-  for (const event of manifest.circuits.filter(c => !c.cancelled)) if (!dates.has(event.date)) review.push(`${event.id}: race date missing upstream; review cancellation/reschedule and locked predictions`);
+  if (published) for (const event of manifest.circuits.filter(c => !c.cancelled)) if (!dates.has(event.date)) review.push(`${event.id}: race date missing upstream; review cancellation/reschedule and locked predictions`);
   for (const event of schedule) if (!manifest.circuits.some(c => c.date === event.date && !c.cancelled)) review.push(`Unmapped upstream race ${event.date}: review season calendar`);
   const names = { FirstPractice: "fp1", SecondPractice: "fp2", ThirdPractice: "fp3", SprintQualifying: "sprintQualifying", Sprint: "sprint", Qualifying: "qualifying" };
   for (const event of schedule) {

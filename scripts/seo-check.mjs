@@ -1,7 +1,7 @@
 const baseUrl = new URL(process.env.SEO_BASE_URL ?? "http://127.0.0.1:3200");
 const productionOrigin = "https://f1lytics.com";
 const concurrency = 6;
-const cancelledRacePaths = ["/races/bahrain-gp", "/races/saudi-arabian-gp"];
+const cancelledRacePaths = ["/2026/races/bahrain-gp", "/2026/races/saudi-arabian-gp"];
 const checkImages = process.env.SEO_CHECK_IMAGES === "1";
 
 const failures = [];

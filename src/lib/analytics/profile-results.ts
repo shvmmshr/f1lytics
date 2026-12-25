@@ -1,12 +1,12 @@
 import type { RaceResult, ResultItem } from "@/lib/api/types";
-import { CIRCUIT_LIST, getApiRound } from "@/lib/constants/circuits";
+import { getApiRound, getCircuitByRaceDate } from "@/lib/constants/circuits";
 import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import { getDriverFromJolpica } from "@/lib/driver-map";
 
 /** Official round for a result, matched to the reviewed calendar by date.
  * Unknown dates retain their source round rather than attaching another race. */
 export function profileRaceRound(race: Pick<RaceResult, "date" | "round">): number {
-  const circuit = CIRCUIT_LIST.find((c) => !c.cancelled && c.raceDate === race.date);
+  const circuit = getCircuitByRaceDate(race.date);
   return circuit ? getApiRound(circuit) : Number.parseInt(race.round, 10);
 }
 

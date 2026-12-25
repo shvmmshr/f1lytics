@@ -1,179 +1,172 @@
 {
-  "season": 2026,
+  "season": 2027,
   "circuits": [
     {
-      "id": "albert_park",
-      "source": "https://www.formula1.com/en/racing/2026/australia",
-      "mapYear": 2026,
-      "date": "2026-03-08",
+      "id": "bahrain",
+      "source": "https://www.formula1.com/en/racing/2027/bahrain",
+      "mapYear": 2027,
+      "date": "2027-03-14",
       "cancelled": false
     },
     {
-      "id": "shanghai",
-      "source": "https://www.formula1.com/en/racing/2026/china",
-      "mapYear": 2026,
-      "date": "2026-03-15",
+      "id": "jeddah",
+      "source": "https://www.formula1.com/en/racing/2027/saudi-arabia",
+      "mapYear": 2027,
+      "date": "2027-03-21",
+      "cancelled": false
+    },
+    {
+      "id": "albert_park",
+      "source": "https://www.formula1.com/en/racing/2027/australia",
+      "mapYear": 2027,
+      "date": "2027-04-04",
       "cancelled": false
     },
     {
       "id": "suzuka",
-      "source": "https://www.formula1.com/en/racing/2026/japan",
-      "mapYear": 2026,
-      "date": "2026-03-29",
+      "source": "https://www.formula1.com/en/racing/2027/japan",
+      "mapYear": 2027,
+      "date": "2027-04-11",
       "cancelled": false
     },
     {
-      "id": "bahrain",
-      "source": "https://www.formula1.com/en/racing/2025/bahrain",
-      "mapYear": 2025,
-      "date": "2026-04-12",
-      "cancelled": true
-    },
-    {
-      "id": "jeddah",
-      "source": "https://www.formula1.com/en/racing/2025/saudi-arabia",
-      "mapYear": 2025,
-      "date": "2026-04-19",
-      "cancelled": true
+      "id": "shanghai",
+      "source": "https://www.formula1.com/en/racing/2027/china",
+      "mapYear": 2027,
+      "date": "2027-04-18",
+      "cancelled": false
     },
     {
       "id": "miami",
-      "source": "https://www.formula1.com/en/racing/2026/miami",
-      "mapYear": 2026,
-      "date": "2026-05-03",
+      "source": "https://www.formula1.com/en/racing/2027/miami",
+      "mapYear": 2027,
+      "date": "2027-05-02",
       "cancelled": false
     },
     {
       "id": "montreal",
-      "source": "https://www.formula1.com/en/racing/2026/canada",
-      "mapYear": 2026,
-      "date": "2026-05-24",
+      "source": "https://www.formula1.com/en/racing/2027/canada",
+      "mapYear": 2027,
+      "date": "2027-05-23",
       "cancelled": false
     },
     {
       "id": "monaco",
-      "source": "https://www.formula1.com/en/racing/2026/monaco",
-      "mapYear": 2026,
-      "date": "2026-06-07",
+      "source": "https://www.formula1.com/en/racing/2027/monaco",
+      "mapYear": 2027,
+      "date": "2027-06-06",
       "cancelled": false
     },
     {
-      "id": "barcelona",
-      "source": "https://www.formula1.com/en/racing/2026/barcelona-catalunya",
-      "mapYear": 2026,
-      "date": "2026-06-14",
-      "cancelled": false
-    },
-    {
-      "id": "spielberg",
-      "source": "https://www.formula1.com/en/racing/2026/austria",
-      "mapYear": 2026,
-      "date": "2026-06-28",
+      "id": "portimao",
+      "source": "https://www.formula1.com/en/racing/2027/portugal",
+      "mapYear": 2027,
+      "date": "2027-06-20",
       "cancelled": false
     },
     {
       "id": "silverstone",
-      "source": "https://www.formula1.com/en/racing/2026/great-britain",
-      "mapYear": 2026,
-      "date": "2026-07-05",
+      "source": "https://www.formula1.com/en/racing/2027/great-britain",
+      "mapYear": 2027,
+      "date": "2027-07-04",
+      "cancelled": false
+    },
+    {
+      "id": "spielberg",
+      "source": "https://www.formula1.com/en/racing/2027/austria",
+      "mapYear": 2027,
+      "date": "2027-07-11",
       "cancelled": false
     },
     {
       "id": "spa",
-      "source": "https://www.formula1.com/en/racing/2026/belgium",
-      "mapYear": 2026,
-      "date": "2026-07-19",
+      "source": "https://www.formula1.com/en/racing/2027/belgium",
+      "mapYear": 2027,
+      "date": "2027-07-25",
       "cancelled": false
     },
     {
       "id": "budapest",
-      "source": "https://www.formula1.com/en/racing/2026/hungary",
-      "mapYear": 2026,
-      "date": "2026-07-26",
-      "cancelled": false
-    },
-    {
-      "id": "zandvoort",
-      "source": "https://www.formula1.com/en/racing/2026/netherlands",
-      "mapYear": 2026,
-      "date": "2026-08-23",
+      "source": "https://www.formula1.com/en/racing/2027/hungary",
+      "mapYear": 2027,
+      "date": "2027-08-01",
       "cancelled": false
     },
     {
       "id": "monza",
-      "source": "https://www.formula1.com/en/racing/2026/italy",
-      "mapYear": 2026,
-      "date": "2026-09-06",
+      "source": "https://www.formula1.com/en/racing/2027/italy",
+      "mapYear": 2027,
+      "date": "2027-09-05",
       "cancelled": false
     },
     {
       "id": "madrid",
-      "source": "https://www.formula1.com/en/racing/2026/spain",
-      "mapYear": 2026,
-      "date": "2026-09-13",
+      "source": "https://www.formula1.com/en/racing/2027/spain",
+      "mapYear": 2027,
+      "date": "2027-09-12",
       "cancelled": false
     },
     {
       "id": "baku",
-      "source": "https://www.formula1.com/en/racing/2026/azerbaijan",
-      "mapYear": 2026,
-      "date": "2026-09-26",
+      "source": "https://www.formula1.com/en/racing/2027/azerbaijan",
+      "mapYear": 2027,
+      "date": "2027-09-26",
       "cancelled": false
     },
     {
-      "id": "sepang",
-      "source": "https://www.formula1.com/en/racing/2026/bahrain",
-      "mapYear": 2026,
-      "date": "2026-10-04",
+      "id": "istanbul",
+      "source": "https://www.formula1.com/en/racing/2027/turkey",
+      "mapYear": 2027,
+      "date": "2027-10-03",
       "cancelled": false
     },
     {
       "id": "singapore",
-      "source": "https://www.formula1.com/en/racing/2026/singapore",
-      "mapYear": 2026,
-      "date": "2026-10-11",
+      "source": "https://www.formula1.com/en/racing/2027/singapore",
+      "mapYear": 2027,
+      "date": "2027-10-10",
       "cancelled": false
     },
     {
       "id": "austin",
-      "source": "https://www.formula1.com/en/racing/2026/united-states",
-      "mapYear": 2026,
-      "date": "2026-10-25",
+      "source": "https://www.formula1.com/en/racing/2027/united-states",
+      "mapYear": 2027,
+      "date": "2027-10-24",
       "cancelled": false
     },
     {
       "id": "mexico_city",
-      "source": "https://www.formula1.com/en/racing/2026/mexico",
-      "mapYear": 2026,
-      "date": "2026-11-01",
+      "source": "https://www.formula1.com/en/racing/2027/mexico",
+      "mapYear": 2027,
+      "date": "2027-10-31",
       "cancelled": false
     },
     {
       "id": "interlagos",
-      "source": "https://www.formula1.com/en/racing/2026/brazil",
-      "mapYear": 2026,
-      "date": "2026-11-08",
+      "source": "https://www.formula1.com/en/racing/2027/brazil",
+      "mapYear": 2027,
+      "date": "2027-11-07",
       "cancelled": false
     },
     {
       "id": "las_vegas",
-      "source": "https://www.formula1.com/en/racing/2026/las-vegas",
-      "mapYear": 2026,
-      "date": "2026-11-22",
+      "source": "https://www.formula1.com/en/racing/2027/las-vegas",
+      "mapYear": 2027,
+      "date": "2027-11-21",
       "cancelled": false
     },
     {
       "id": "lusail",
-      "source": "https://www.formula1.com/en/racing/2026/qatar",
-      "mapYear": 2026,
-      "date": "2026-11-29",
+      "source": "https://www.formula1.com/en/racing/2027/qatar",
+      "mapYear": 2027,
+      "date": "2027-12-05",
       "cancelled": false
     },
     {
       "id": "yas_marina",
-      "source": "https://www.formula1.com/en/racing/2026/united-arab-emirates",
-      "mapYear": 2026,
-      "date": "2026-12-06",
+      "source": "https://www.formula1.com/en/racing/2027/united-arab-emirates",
+      "mapYear": 2027,
+      "date": "2027-12-12",
       "cancelled": false
     }
   ],
@@ -359,12 +352,6 @@
       "teamId": "racing_bulls"
     },
     {
-      "id": "ocon",
-      "sourceId": "ocon",
-      "slug": "esteban-ocon",
-      "teamId": "haas"
-    },
-    {
       "id": "bearman",
       "sourceId": "bearman",
       "slug": "ollie-bearman",
@@ -407,7 +394,7 @@
       "teamId": "haas",
       "identity": {
         "givenName": "Rafael",
-        "familyName": "C\u00e2mara",
+        "familyName": "Câmara",
         "dateOfBirth": "2005-05-05"
       },
       "source": "https://www.formula1.com/en/drivers/rafael-camara"

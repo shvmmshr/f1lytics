@@ -5,9 +5,14 @@ import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { isHistoryNavigation } from "@/lib/navigation-state";
 import { useCountdownTick } from "@/hooks/use-countdown-tick";
-import Image from "next/image";
 import Link from "next/link";
-import { TEAMS, CIRCUIT_LIST, DRIVER_LIST, TEAM_LIST, ROUND_COUNT, formatRound } from "@/lib/constants";
+import { TEAMS, CIRCUIT_LIST, ROUND_COUNT, formatRound } from "@/lib/constants";
+import { CURRENT_SEASON, type Season } from "@/lib/season";
+import { getCircuitFacts } from "@/lib/circuits/facts";
+import { outlinePath, type Shape } from "@/lib/track/geometry";
+import { useTrackCanvas } from "@/hooks/use-track-canvas";
+import type { TrackCar } from "@/lib/track/renderer";
+import styles from "./home.module.css";
 import type { NextEvent } from "@/lib/constants/circuits";
 import { useNextEvent } from "@/hooks/use-next-event";
 import {
@@ -21,9 +26,6 @@ import {
   LiveDot,
   Mono,
   Brackets,
-  RacingStripes,
-  DataLabel,
-  StatValue,
 } from "@/components/shared/broadcast";
 import { StartLights } from "@/components/home/start-lights";
 import { SessionSchedule } from "@/components/shared/session-schedule";
@@ -39,6 +41,9 @@ type Standing = {
 };
 
 export type WeekendInfo = HeroWeekend;
+
+/** When the start-lights animation in globals.css goes dark. */
+const LIGHTS_OUT_SECONDS = 2.3;
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -64,6 +69,9 @@ export function Hero({
   lockInOpen = false,
   initialEvent,
   initialNow,
+  standingsSeason,
+  outline,
+  cars,
 }: {
   driverStandings?: Standing[];
   constructorStandings?: Standing[];
@@ -73,13 +81,18 @@ export function Hero({
   lockInOpen?: boolean;
   initialEvent?: NextEvent;
   initialNow: number;
+  /** The season the standings belong to; differs from the current one before the first points. */
+  standingsSeason: Season;
+  /** Outline of the next circuit, or null once the season has ended. */
+  outline: Shape | null;
+  cars: readonly TrackCar[];
 }) {
   const [view, setView] = useState<"drivers" | "constructors">("drivers");
   const heroRef = useRef<HTMLElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const tickerRef = useRef<HTMLDivElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const event = useNextEvent(initialEvent);
   const nextRace = event?.circuit;
@@ -140,8 +153,19 @@ export function Hero({
     eventType: event?.eventType ?? null,
     weekend,
     recentRace,
-    leader: driverStandings[0],
-    runnerUp: driverStandings[1],
+    leader: standingsSeason === CURRENT_SEASON ? driverStandings[0] : undefined,
+    runnerUp: standingsSeason === CURRENT_SEASON ? driverStandings[1] : undefined,
+  });
+
+  useTrackCanvas(canvasRef, {
+    cars,
+    launchAt: LIGHTS_OUT_SECONDS,
+    load: async () => {
+      if (!outline) throw new Error("no upcoming circuit to draw");
+      return outline;
+    },
+    // The gantry waits for the first frame, so both reach lights out together.
+    beforeFrame: () => { if (heroRef.current) heroRef.current.dataset.running = "true"; },
   });
 
   useGSAP(
@@ -153,12 +177,11 @@ export function Hero({
       // Initial hidden state is set HERE (pre-paint via useGSAP's layout
       // effect), never inline in JSX — if GSAP fails to run, the content
       // renders visible instead of being stuck invisible-but-interactive.
-      gsap.set([subRef.current, ctaRef.current, statsRef.current, tickerRef.current], { y: 24, opacity: 0 });
+      gsap.set([subRef.current, ctaRef.current, tickerRef.current], { y: 24, opacity: 0 });
       const tl = gsap.timeline({ defaults: { ease: "power3.out" }, delay: 0 });
       tl.to(subRef.current, { y: 0, opacity: 1, duration: 0.3 }, 0)
         .to(ctaRef.current, { y: 0, opacity: 1, duration: 0.3 }, 0.08)
         .to(tickerRef.current, { y: 0, opacity: 1, duration: 0.3 }, 0.12)
-        .to(statsRef.current, { y: 0, opacity: 1, duration: 0.3 }, 0.16)
         // Refresh ScrollTrigger once, after the entrance settles and layout is
         // stable, instead of on every staggerEntrance() call across the page.
         .call(() => ScrollTrigger.refresh(), undefined, ">");
@@ -168,51 +191,32 @@ export function Hero({
 
   const top5 = (view === "drivers" ? driverStandings : constructorStandings).slice(0, 5);
 
+  const facts = nextRace ? getCircuitFacts(nextRace) : null;
+
   return (
     <section
       ref={heroRef}
-      className="relative flex flex-col overflow-hidden"
+      className={`${styles.hero} relative flex flex-col overflow-hidden`}
       style={{ background: F1.ink, color: F1.fg }}
     >
-      {/* Background image + treatments (decorative — never intercepts clicks/drags) */}
-      <div className="absolute inset-0 pointer-events-none" style={{ opacity: 0.45 }}>
-        {/* This is the page's LCP element (biggest paint). Optimized (NOT
-            unoptimized): phones get a ~750px variant instead of the full
-            1920px file, and priority+fetchPriority emit the preload hint. */}
-        <Image
-          src="/hero-bg.avif"
-          alt=""
-          fill
-          priority
-          fetchPriority="high"
-          className="object-cover"
-          sizes="100vw"
-        />
+      <div className={styles.stage} aria-hidden>
+        <canvas ref={canvasRef} className={styles.stageCanvas} />
+        {outline && (
+          <noscript>
+            <svg viewBox="-1150 -1150 2300 2300" className={styles.stageFallback}>
+              <path d={outlinePath(outline)} />
+            </svg>
+          </noscript>
+        )}
       </div>
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(180deg, rgba(8,8,10,0.48) 0%, rgba(8,8,10,0.88) 50%, ${F1.ink} 100%)`,
-        }}
-      />
-      <RacingStripes color={F1.red} opacity={0.04} size={20} />
 
-      {/* Size the hero to its actual weekend/live content. A viewport-height
-          flex fill leaves a large empty band on tall displays. */}
-      <div
-        className="relative grid items-stretch mx-auto w-full grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
-        style={{
-          maxWidth: "calc(var(--content-wide) + 2 * var(--page-gutter))",
-          padding: "clamp(32px, 5vw, 64px) var(--page-gutter) 40px",
-          gap: "clamp(32px, 4vw, 56px)",
-        }}
-      >
+      <div className={styles.heroTop}>
         {/* LEFT — headline */}
         <div className="flex min-w-0 flex-col">
           {/* Start lights: illuminate in sequence, extinguish together, once. */}
           <div className="flex items-center gap-3 sm:gap-5 mb-7 min-w-0">
             <div className="shrink-0">
-              <StartLights size={12} />
+              <StartLights size={15} />
             </div>
             <Mono
               className="truncate text-[10px] tracking-[0.16em] sm:text-[11px] sm:tracking-[0.24em]"
@@ -336,48 +340,20 @@ export function Hero({
             </Link>
           </div>
 
-          {/* Stat row */}
-          <div
-            ref={statsRef}
-            className="mt-auto pt-8 lg:pt-12"
-          >
-            <div
-              className="grid grid-cols-2 sm:grid-cols-4"
-              style={{
-                gap: 1,
-                background: F1.line,
-                borderTop: `1px solid ${F1.line}`,
-              }}
-            >
-              {[
-                ["ROUND", `${event ? formatRound(event.circuit) : "—"}/${ROUND_COUNT}`],
-                ["DRIVERS", String(DRIVER_LIST.length)],
-                ["TEAMS", String(TEAM_LIST.length)],
-                ["CIRCUITS", String(CIRCUIT_LIST.filter((c) => !c.cancelled).length)],
-              ].map(([l, v], i) => (
-                <div
-                  key={i}
-                  style={{
-                    background: F1.bg,
-                    padding: "16px clamp(12px, 2vw, 20px) 18px",
-                  }}
-                >
-                  <DataLabel>{l}</DataLabel>
-                  <div style={{ marginTop: 8 }}>
-                    <StatValue size="clamp(26px, 5vw, 36px)">{v}</StatValue>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          {nextRace && facts && (
+            <p className={styles.stageCaption}>
+              On track: <Link href={`/circuits/${nextRace.slug}`}>{nextRace.name}</Link>, {nextRace.length.toFixed(3)} km, {nextRace.turns} corners, {facts.raceLaps} laps. Laps shown are an animation.
+            </p>
+          )}
         </div>
 
-        {/* Both columns share their top edge. Cards retain natural height when
-            a podium, grid or live panel joins the stack. */}
-        <div ref={tickerRef} className="flex flex-col gap-4 min-w-0">
-          {/* Live session panel: renders nothing outside a session window */}
-          <LiveNow />
+        {/* Live session panel: renders nothing outside a session window */}
+        <div className="min-w-0 self-end"><LiveNow /></div>
+      </div>
 
+      {/* The desk under the start: whichever of these the weekend has produced. */}
+      <div className={styles.desk}>
+        <div ref={tickerRef} className={styles.deskCards}>
           {/* LAST RACE card — podium of the GP that finished within 3 days */}
           {recentRace && recentRace.podium.length > 0 && (
             <div
@@ -722,7 +698,7 @@ export function Hero({
             </div>
           )}
 
-          {driverStandings.length === 0 && constructorStandings.length === 0 && <p className="border border-line bg-bg-secondary p-4 text-sm text-text-secondary">Championship standings are temporarily unavailable. The weekend schedule remains available.</p>}
+          {driverStandings.length === 0 && constructorStandings.length === 0 && <p className="border border-line bg-bg-secondary p-4 text-sm text-text-secondary">Championship standings are temporarily unavailable. The weekend schedule is still here.</p>}
 
           {/* Top 5 standings preview */}
           {(driverStandings.length > 0 || constructorStandings.length > 0) && (
@@ -776,7 +752,7 @@ export function Hero({
                   })}
                 </div>
                 <Mono style={{ color: F1.fg3, fontSize: 10, letterSpacing: "0.16em" }}>
-                  POINTS
+                  {standingsSeason === CURRENT_SEASON ? "POINTS" : `FINAL ${standingsSeason} POINTS`}
                 </Mono>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -861,13 +837,13 @@ export function Hero({
           padding: "12px clamp(16px, 4vw, 32px)",
           textDecoration: "none",
         }}
-        aria-label={`2026 RD ${nextRace ? formatRound(nextRace) : "—"}/${ROUND_COUNT} · season progress · view calendar`}
+        aria-label={`${CURRENT_SEASON} RD ${nextRace ? formatRound(nextRace) : "—"}/${ROUND_COUNT} · season progress · view calendar`}
       >
         <Mono
           className="shrink-0"
           style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.22em" }}
         >
-          2026
+          {CURRENT_SEASON}
         </Mono>
         <div className="flex flex-1" style={{ gap: 3 }} aria-hidden>
           {CIRCUIT_LIST.map((c) => {

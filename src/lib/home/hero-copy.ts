@@ -1,4 +1,5 @@
-import { CIRCUIT_LIST, formatRound, type Circuit } from "@/lib/constants";
+import { ARCHIVE_SEASON, CURRENT_SEASON, SEASONS } from "@/lib/season";
+import { formatRound, getCircuitByRaceDate, getCircuits, getRoundCount, getRoundNumber, type Circuit } from "@/lib/constants";
 import { SESSION_LABELS, SESSION_DURATIONS_MS, getActiveSession, getWeekendSchedule, type ActiveSession } from "@/lib/constants/sessions";
 import type { GridRow, RecentRace, StartingGrid } from "@/lib/api/weekend";
 
@@ -49,7 +50,8 @@ export type HeroPhase =
   | "weekend"
   | "post-race"
   | "season"
-  | "fallback";
+  | "fallback"
+  | "preseason";
 
 export interface HeroLink {
   label: string;
@@ -140,17 +142,13 @@ function longDate(raceDate: string): string {
   });
 }
 
-function circuitBySlug(slug: string): Circuit | undefined {
-  return CIRCUIT_LIST.find((c) => c.slug === slug);
-}
-
 function circuitByRaceDate(raceDate: string): Circuit | undefined {
-  return CIRCUIT_LIST.find((c) => c.raceDate === raceDate);
+  return getCircuitByRaceDate(raceDate);
 }
 
 /** Rounds still to run this season, counting the next one. */
 function roundsToGo(nextRace: Circuit): number {
-  return CIRCUIT_LIST.filter((c) => !c.cancelled && c.round >= nextRace.round).length;
+  return getCircuits(nextRace.season).filter((c) => !c.cancelled && c.round >= nextRace.round).length;
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -265,7 +263,7 @@ function weekendCopy(circuit: Circuit, weekend: HeroWeekend, eventType: HeroCopy
 }
 
 function postRaceCopy(recent: RecentRace, recap = false): HeroCopy {
-  const circuit = circuitBySlug(recent.slug);
+  const circuit = circuitByRaceDate(recent.raceDate);
   const gpName = circuit?.fullName ?? recent.name;
   const winner = recent.podium[0];
   // The OpenF1 fallback carries no points, and a post-race penalty can still
@@ -291,10 +289,30 @@ function postRaceCopy(recent: RecentRace, recap = false): HeroCopy {
   };
 }
 
+/** Between seasons there is no table to talk about: the story is the first start. */
+function preseasonCopy(opener: Circuit, eventType: HeroCopyInput["eventType"]): HeroCopy {
+  const sprints = getCircuits(opener.season).filter((c) => c.isSprint && !c.cancelled).length;
+  const firstPoints =
+    eventType === "sprint" && opener.sprintDate
+      ? `The first points are in the ${opener.city} sprint on ${longDate(opener.sprintDate)}.`
+      : `It starts in ${opener.city} on ${longDate(opener.raceDate)}.`;
+  return {
+    phase: "preseason",
+    eyebrow: `${opener.season} SEASON · ROUND 1 · ${opener.fullName.toUpperCase()}`,
+    line1: "LIGHTS OUT",
+    line2: null,
+    srSuffix: ` · ${opener.season} ${opener.fullName}`,
+    clock: { label: null },
+    description: `${getRoundCount(opener.season)} rounds, ${sprints} of them sprint weekends. ${firstPoints}`,
+    primary: { label: `${opener.season} CALENDAR`, href: "/calendar" },
+    secondary: { label: `${ARCHIVE_SEASON} SEASON`, href: `/${ARCHIVE_SEASON}` },
+  };
+}
+
 function seasonCopy(nextRace: Circuit | null, leader?: HeroStanding, runnerUp?: HeroStanding): HeroCopy {
   const eyebrow = nextRace
     ? `NEXT · ${rd(nextRace)} · ${nextRace.fullName.toUpperCase()}`
-    : "2026 SEASON · TELEMETRY & ANALYSIS";
+    : `${CURRENT_SEASON} SEASON · TELEMETRY & ANALYSIS`;
   const nextUp = nextRace
     ? ` Next up: the ${nextRace.fullName} at ${nextRace.city}, ${longDate(nextRace.raceDate)}.`
     : "";
@@ -327,7 +345,7 @@ function seasonCopy(nextRace: Circuit | null, leader?: HeroStanding, runnerUp?: 
     line2: "DECODED.",
     srSuffix: null,
     clock: null,
-    description: `Standings, race analysis, telemetry and the full 2026 season in one place.${nextUp}`,
+    description: `Standings, race analysis, telemetry and the full ${CURRENT_SEASON} season in one place.${nextUp}`,
     primary: STANDINGS,
     secondary,
   };
@@ -353,7 +371,7 @@ export function heroCopy(input: HeroCopyInput): HeroCopy {
       return race ? Date.parse(race) + SESSION_DURATIONS_MS.race : Infinity;
     };
     if (recentRace) {
-      const circuit = circuitBySlug(recentRace.slug);
+      const circuit = circuitByRaceDate(recentRace.raceDate);
       const age = circuit ? now - raceEnd(circuit) : Infinity;
       if (!circuit || circuit.cancelled || age < 0 || age >= 3 * day) recentRace = null;
       recap = age >= day;
@@ -369,7 +387,7 @@ export function heroCopy(input: HeroCopyInput): HeroCopy {
       }
     }
     if (!weekend && !recentRace?.podium.length) {
-      const finished = CIRCUIT_LIST.filter(c => !c.cancelled && now >= raceEnd(c) && now - raceEnd(c) < 3 * day)
+      const finished = SEASONS.flatMap(getCircuits).filter(c => !c.cancelled && now >= raceEnd(c) && now - raceEnd(c) < 3 * day)
         .sort((a, b) => raceEnd(b) - raceEnd(a))[0];
       if (finished) return awaitingCopy(finished, "Race");
     }
@@ -380,6 +398,7 @@ export function heroCopy(input: HeroCopyInput): HeroCopy {
     return weekendCopy(nextRace, weekend, eventType);
   }
   if (recentRace?.podium.length) return postRaceCopy(recentRace, recap);
+  if (nextRace && getRoundNumber(nextRace) === 1) return preseasonCopy(nextRace, eventType);
   return seasonCopy(nextRace, leader, runnerUp);
 }
 

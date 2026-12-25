@@ -16,9 +16,9 @@ const sourceDriver = (familyName: string, code?: string): JolpicaDriver => ({
 
 describe("dated Haas lineup", () => {
   it("registers Câmara separately with his official number and slug", () => {
-    expect(DRIVERS.camara).toMatchObject({ id: "camara", number: 51, slug: "rafael-camara", lastName: "Câmara" });
+    expect(DRIVERS.camara).toMatchObject({ id: "camara", number: 50, slug: "rafael-camara", lastName: "Câmara" });
     expect(getDriverBySlug("rafael-camara")?.id).toBe("camara");
-    expect(getDriverBySlug("esteban-ocon")?.id).toBe("ocon");
+    expect(getDriverBySlug("esteban-ocon", 2026)?.id).toBe("ocon");
     expect(driverById("ocon")).toMatchObject({ id: "ocon", code: "OCO", number: 31 });
     expect(labelForDriverId("ocon")).toBe("OCO");
   });

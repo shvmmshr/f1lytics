@@ -1,5 +1,7 @@
 import type { Driver as JolpicaDriver, QualifyingResult, RaceResult, SprintRace } from "@/lib/api/types";
-import { DRIVER_LIST } from "@/lib/constants/drivers";
+import { DRIVERS } from "@/lib/constants/drivers";
+
+const KNOWN_DRIVERS = Object.values(DRIVERS);
 
 /**
  * Jolpica classification rows to Lock In result fields. Every extractor
@@ -14,10 +16,10 @@ function normalize(value: string): string {
 /** Jolpica driver to constants id; unknown drivers become "code:XXX" so no pick can match them by accident. */
 export function driverIdFromJolpica(driver: JolpicaDriver): string {
   const code = driver.code?.toUpperCase();
-  const byCode = code ? DRIVER_LIST.find((d) => d.abbreviation === code) : undefined;
+  const byCode = code ? KNOWN_DRIVERS.find((d) => d.abbreviation === code) : undefined;
   if (byCode) return byCode.id;
   const family = normalize(driver.familyName);
-  const byName = DRIVER_LIST.find((d) => normalize(d.lastName) === family);
+  const byName = KNOWN_DRIVERS.find((d) => normalize(d.lastName) === family);
   if (byName) return byName.id;
   return `code:${code ?? driver.driverId}`;
 }

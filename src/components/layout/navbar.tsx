@@ -7,12 +7,14 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 import { F1, LiveDot, Mono } from "@/components/shared/broadcast";
+import { SeasonBar } from "@/components/layout/season-bar";
+import { seasonOfPath, sectionHref, type SitePath } from "@/lib/season-links";
 import { Logo } from "@/components/shared/logo";
 import { ROUND_COUNT, formatRound, getRoundNumber } from "@/lib/constants";
 import { useNextEvent } from "@/hooks/use-next-event";
 import { getActiveHeadlineSession } from "@/lib/constants/sessions";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { label: string; href: SitePath; live?: boolean }[] = [
   { label: "STANDINGS", href: "/standings" },
   { label: "DRIVERS", href: "/drivers" },
   { label: "TEAMS", href: "/teams" },
@@ -22,13 +24,14 @@ const NAV_ITEMS = [
   { label: "NEWS", href: "/news" },
   { label: "COMPARE", href: "/compare" },
   { label: "GARAGE", href: "/garage" },
-  // Inlined at build time from next.config.ts; hidden until the game is configured.
-  ...(process.env.NEXT_PUBLIC_LOCKIN_ENABLED === "true" ? [{ label: "LOCK IN", href: "/lockin" }] : []),
+  { label: "LOCK IN", href: "/lockin" },
   { label: "LIVE", href: "/live", live: true },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
+  const season = seasonOfPath(pathname);
+  const navItems = NAV_ITEMS.map((item) => ({ ...item, href: sectionHref(item.href, season) }));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -125,7 +128,7 @@ export function Navbar() {
 
   // Close a mobile modal when switching to desktop, including tablet rotation.
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1440px)");
+    const mq = window.matchMedia("(min-width: 1280px)");
     const close = () => { if (mq.matches) closeMobileMenu(); };
     mq.addEventListener("change", close);
     return () => mq.removeEventListener("change", close);
@@ -133,6 +136,7 @@ export function Navbar() {
 
   return (
     <>
+      <SeasonBar />
       <header
         ref={headerRef}
         className="sticky top-0 z-50 w-full backdrop-blur-2xl"
@@ -160,8 +164,8 @@ export function Navbar() {
           </div>
 
           {/* Desktop nav items */}
-          <ul className="hidden min-[1440px]:flex items-stretch flex-1 list-none m-0 p-0">
-            {NAV_ITEMS.map((item) => {
+          <ul className="hidden min-[1280px]:flex items-stretch flex-1 list-none m-0 p-0">
+            {navItems.map((item) => {
               const isActive =
                 pathname === item.href || pathname.startsWith(item.href + "/");
               // The LIVE item becomes a red plate while a competitive session
@@ -269,7 +273,7 @@ export function Navbar() {
             aria-controls="mobile-navigation"
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle navigation menu"
-            className="min-[1440px]:hidden inline-flex items-center justify-center transition-colors shrink-0"
+            className="min-[1280px]:hidden inline-flex items-center justify-center transition-colors shrink-0"
             style={{
               padding: "0 18px",
               borderLeft: `1px solid ${F1.line}`,
@@ -324,7 +328,7 @@ export function Navbar() {
             </Link>
           )}
           <ul className="m-0 flex list-none flex-col gap-1 px-6 py-6">
-            {NAV_ITEMS.map((item, index) => {
+            {navItems.map((item, index) => {
               const isActive =
                 pathname === item.href || pathname.startsWith(item.href + "/");
               return (

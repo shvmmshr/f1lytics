@@ -4,7 +4,7 @@ import { getWeekendSchedule, SESSION_DURATIONS_MS } from "@/lib/constants/sessio
 
 /** A calendar round number is not a safe join after cancellations. */
 export function matchingCircuitRace(circuit: Circuit, race?: RaceResult): RaceResult | undefined {
-  return !circuit.cancelled && race?.season === "2026" && race.date === circuit.raceDate ? race : undefined;
+  return !circuit.cancelled && race?.season === String(circuit.season) && race.date === circuit.raceDate ? race : undefined;
 }
 
 export function circuitWeekendState(circuit: Circuit, now: number, race?: RaceResult) {
@@ -40,7 +40,7 @@ export function circuitLapRecord(circuit: Circuit, race?: RaceResult) {
       time = result.FastestLap!.Time.time;
       best = candidate;
       holder = `${result.Driver.givenName} ${result.Driver.familyName}`;
-      year = 2026;
+      year = circuit.season;
       source = "classification";
     }
   }

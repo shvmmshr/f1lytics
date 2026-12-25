@@ -40,7 +40,7 @@ jobs:
       - name: Commit validated reference updates
         shell: bash
         run: |
-          git add src/lib/data/circuit-reference.json src/lib/data/team-reference.json src/lib/data/driver-reference.json src/lib/data/session-reference.json public/circuits/2026
+          git add src/lib/data/circuit-reference.json src/lib/data/team-reference.json src/lib/data/driver-reference.json src/lib/data/session-reference.json public/circuits/2027
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

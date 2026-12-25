@@ -1,5 +1,5 @@
 import { getEligibleDriverIds } from "./eligibility";
-import { DRIVER_LIST } from "@/lib/constants/drivers";
+import { DRIVERS } from "@/lib/constants/drivers";
 import { TEAMS, TEAM_LIST } from "@/lib/constants/teams";
 
 /** Serializable driver plate for the pick board and cards. */
@@ -12,6 +12,7 @@ export interface BoardDriver {
   teamId: string;
   teamName: string;
   color: string;
+  image: string;
 }
 
 let cached: BoardDriver[] | null = null;
@@ -20,7 +21,7 @@ let cached: BoardDriver[] | null = null;
 function getAllBoardDrivers(): BoardDriver[] {
   if (!cached) {
     const teamOrder = new Map(TEAM_LIST.map((t, i) => [t.id, i]));
-    cached = [...DRIVER_LIST]
+    cached = Object.values(DRIVERS)
       .sort((a, b) => (teamOrder.get(a.teamId) ?? 99) - (teamOrder.get(b.teamId) ?? 99) || a.number - b.number)
       .map((d) => {
         const team = TEAMS[d.teamId];
@@ -33,6 +34,7 @@ function getAllBoardDrivers(): BoardDriver[] {
           teamId: d.teamId,
           teamName: team?.name ?? d.teamId,
           color: team?.color ?? "#84848F",
+          image: d.image,
         };
       });
   }

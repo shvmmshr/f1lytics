@@ -1,4 +1,4 @@
-import type { CIRCUIT_FACTS } from "./facts";
+import type { VenueId } from "@/lib/constants/venues";
 
 interface CircuitGuide {
   kind: "Permanent circuit" | "Street circuit" | "Parkland circuit" | "Hybrid circuit";
@@ -10,7 +10,29 @@ interface CircuitGuide {
 
 /** Original viewing notes, informed by the official guides linked in facts.ts.
  * These describe circuit character, not predictions of a particular race. */
-export const CIRCUIT_GUIDES: Record<keyof typeof CIRCUIT_FACTS, CircuitGuide> = {
+export const CIRCUIT_GUIDES: Record<VenueId, CircuitGuide> = {
+  portimao: {
+    kind: "Permanent circuit",
+    intro: "Portimão is built over a hillside, and the lap rarely sits level. Blind crests and compressions change how much grip a car has from one corner to the next, before a long downhill right-hander drops onto the pit straight. Formula 1 raced here in 2020 and 2021 and returns in 2027.",
+    sections: [
+      ["T1", "Down into the first corner", "The pit straight falls away towards a quick right-hander. It is the clearest passing place on the lap, and an easy one to run wide from."],
+      ["T8–11", "Over the crests", "The track climbs and drops through the middle of the lap. A driver often commits to the steering before the exit is in view."],
+      ["T14–15", "The last corner", "A slow turn leads into a very long, falling right-hander. The speed carried through it lasts all the way down the pit straight."],
+    ],
+    setup: "Watch how the car settles after each crest. A soft landing helps traction, but too much body movement costs time in the next change of direction.",
+    racing: "Passes at Turn 1 begin at Turn 14. Look for a driver who gives up a little entry speed to get on the throttle early in the final corner.",
+  },
+  istanbul: {
+    kind: "Permanent circuit",
+    intro: "Istanbul Park is known for one corner. Turn 8 is a long, fast, bumpy left-hander with several apexes, taken downhill and flat out in a well-balanced car. Around it is a flowing anticlockwise lap that opens with a plunging left and ends in a tight sequence made for overtaking. It joined the calendar in 2005 and is back for the first time since 2021.",
+    sections: [
+      ["T1", "The downhill left", "The road drops away at the turn-in point. It is easy to arrive slightly too fast and lose the line for the climb that follows."],
+      ["T8", "The multi-apex left", "The car stays loaded for several seconds. Compare steering corrections here: a calm pair of hands usually means a quick lap."],
+      ["T12–14", "Braking for the last three", "The longest full-throttle run ends in a slow left. Two more tight corners follow, so a move here can be answered straight away."],
+    ],
+    setup: "Turn 8 works the right-hand tyres hard. A car that protects them can stay out longer, which matters more here than a small gain in top speed.",
+    racing: "Follow the run from Turn 9 to Turn 12. The slipstream builds through the flat-out kink at Turn 11 and pays off under braking.",
+  },
   albert_park: {
     kind: "Parkland circuit",
     intro: "Melbourne turns the roads around Albert Park Lake into a fast, flowing season venue. Its temporary surface gains grip through the weekend, while quick changes of direction reward a car that responds cleanly at the front. Formula 1 first raced here in 1996.",

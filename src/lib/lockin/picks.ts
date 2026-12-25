@@ -1,12 +1,11 @@
 import { getEligibleDriverIds } from "./eligibility";
 import { z } from "zod";
-import { DRIVER_LIST } from "@/lib/constants/drivers";
+import { DRIVERS } from "@/lib/constants/drivers";
+import { MARGIN_MAX_MS } from "./limits";
 import type { Picks } from "./scoring";
 
-const driverIds = DRIVER_LIST.map((d) => d.id);
+const driverIds = Object.keys(DRIVERS);
 const driverId = z.enum(driverIds as [string, ...string[]]);
-
-export const MARGIN_MAX_MS = 600_000;
 
 /** Wire shape of a picks submission; validated at the API boundary. */
 export const picksInputSchema = z

@@ -55,14 +55,14 @@ export async function getSettlementStatus(raceDate: string): Promise<SettlementS
 async function fetchPhase(round: Round, phase: RoundPhase): Promise<Partial<RoundResult> | null> {
   const apiRound = String(round.apiRound);
   if (phase === "quali") {
-    const outcome = extractQualiResult(await getQualifyingResults("2026", apiRound), round.raceDate);
+    const outcome = extractQualiResult(await getQualifyingResults(String(round.season), apiRound), round.raceDate);
     return outcome ? { pole: outcome.pole } : null;
   }
   if (phase === "sprint") {
-    const outcome = extractSprintResult(await getSprintResults("2026", apiRound), round.raceDate);
+    const outcome = extractSprintResult(await getSprintResults(String(round.season), apiRound), round.raceDate);
     return outcome ? { sprintWinner: outcome.sprintWinner } : null;
   }
-  const outcome = extractRaceResult(await getRaceResults("2026", apiRound), round.raceDate);
+  const outcome = extractRaceResult(await getRaceResults(String(round.season), apiRound), round.raceDate);
   return outcome
     ? { p1: outcome.p1, p2: outcome.p2, p3: outcome.p3, fastestLap: outcome.fastestLap, marginMs: outcome.marginMs }
     : null;

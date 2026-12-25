@@ -81,12 +81,12 @@ export default async function NewsPage() {
         <BroadcastGrid color={F1.line} size={48} opacity={0.18} />
 
         {/* Header */}
-        <PageHeader eyebrow="PADDOCK FEED" meta="UPDATED EVERY 15 MIN" title="F1 NEWS" />
+        <PageHeader title="News" description="Formula 1 headlines from five newsrooms, refreshed every 15 minutes." />
 
         {items.length === 0 ? (
           <div className="relative" style={{ padding: "32px clamp(16px, 4vw, 32px)" }}>
             <Mono style={{ fontSize: 12, color: F1.fg3, letterSpacing: "0.18em" }}>
-              NEWS FEED UNAVAILABLE — TRY AGAIN SHORTLY.
+              The news feeds are not responding. Try again in a few minutes.
             </Mono>
           </div>
         ) : (

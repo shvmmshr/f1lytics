@@ -20,7 +20,7 @@ export default async function LockInLayout({ children }: { children: React.React
           className="mx-auto w-full min-h-full"
           style={{ maxWidth: 1480, background: F1.bg, borderLeft: `1px solid ${F1.line}`, borderRight: `1px solid ${F1.line}` }}
         >
-          {env.lockInEnabled && <LockInNav signedIn={user !== null} displayName={profile?.displayName ?? null} />}
+          <LockInNav accountsOpen={env.lockInEnabled} signedIn={user !== null} displayName={profile?.displayName ?? null} />
           <ConsentSync signedIn={user !== null} />
           {children}
         </div>

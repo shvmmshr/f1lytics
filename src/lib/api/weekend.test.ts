@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CIRCUIT_LIST } from "@/lib/constants";
+import { getCircuits } from "@/lib/constants";
 import { getDrivers, getRaceStartingGrid, getSessionResult, getSessions } from "./openf1";
 import { getQualifyingResults } from "./jolpica";
 import { getStartingGrid } from "./weekend";
@@ -17,7 +17,7 @@ vi.mock("./jolpica", () => ({
   getRaceResults: vi.fn(),
 }));
 
-const vegas = CIRCUIT_LIST.find((c) => c.slug === "las-vegas-gp")!;
+const vegas = getCircuits(2026).find((c) => c.slug === "las-vegas-gp")!;
 const drivers = [
   { driver_number: 3, full_name: "Max Verstappen", team_name: "Red Bull Racing" },
   { driver_number: 12, full_name: "Kimi Antonelli", team_name: "Mercedes" },

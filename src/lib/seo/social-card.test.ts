@@ -32,9 +32,10 @@ describe("social preview freshness", () => {
   it("uses the current driver number and distinguishes cancelled/sprint weekends", () => {
     const driver = DRIVER_LIST.find(d => d.slug === "max-verstappen")!;
     expect(socialCardModel({ path: "/drivers/max-verstappen" }).stats[0].value).toBe(`#${driver.number}`);
-    expect(socialCardModel({ path: "/races/bahrain-gp" }).stats[2].value).toBe("CANCELLED");
-    expect(socialCardModel({ path: "/races/chinese-gp" }).stats[2].value).toBe("SPRINT");
-    expect(socialCardModel({ path: "/races/madrid-gp" }).stats[1].value).toBe("13 SEPT 2026");
+    expect(socialCardModel({ path: "/2026/races/bahrain-gp" }).stats[2].value).toBe("CANCELLED");
+    expect(socialCardModel({ path: "/races/monaco-gp" }).stats[2].value).toBe("SPRINT");
+    expect(socialCardModel({ path: "/2026/races/madrid-gp" }).stats[1].value).toBe("13 SEPT 2026");
+    expect(socialCardModel({ path: "/races/bahrain-gp" }).stats[1].value).toBe("14 MAR 2027");
   });
   it("bounds image inputs, preserves supported names and has honest fallbacks", () => {
     expect(cleanSocialText("Häkkinen · Pérez", 30)).toBe("Häkkinen · Pérez");

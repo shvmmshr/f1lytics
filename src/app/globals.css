@@ -255,6 +255,13 @@
   }
 }
 
+/* Circuit outlines: a quiet line at rest, one red lap while its card is hovered or focused. */
+.circuit-outline { fill: none; stroke-width: 46; stroke-linejoin: round; stroke-linecap: round; }
+.circuit-outline path { stroke: #3f3f46; }
+.circuit-outline [data-lap] { stroke: #ff1801; stroke-width: 58; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.group:is(:hover, :focus-visible) .circuit-outline [data-lap] { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(0.45, 0, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .group:is(:hover, :focus-visible) .circuit-outline [data-lap] { transition: none; } }
+
 /* Right-edge fade on horizontally scrollable tables/timelines — mobile
    browsers hide scrollbars, so without this there's no hint that more
    columns exist off-screen. */

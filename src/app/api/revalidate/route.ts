@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Revalidate all data-dependent pages
-  const paths = ["/standings", "/compare", "/calendar", "/drivers", "/teams", "/races", "/circuits", "/news", "/garage", "/opengraph-image", "/twitter-image", "/"];
+  const paths = ["/standings", "/2026", "/compare", "/calendar", "/drivers", "/teams", "/races", "/circuits", "/news", "/garage", "/opengraph-image", "/twitter-image", "/"];
   // Invalidate shared current data as well as the pages that consume it.
   // Historical seasons keep their longer caches.
   revalidateTag("f1-current-season", { expire: 0 });

@@ -1,3 +1,6 @@
+/** The season being synced: the latest year a published record can carry. A test keeps it equal to CURRENT_SEASON. */
+export const REFERENCE_SEASON = 2027;
+
 export interface CircuitReference {
   firstGrandPrix: number; raceLaps: number; raceDistance: number;
   source: string; mapYear: number; length: number; turns: number;
@@ -28,24 +31,33 @@ function boundedNumber(value: string | undefined, minimum: number, maximum: numb
   return n;
 }
 
+/** Formula 1 leaves race laps and distance blank until an event is confirmed; that is not a correction. */
+const isBlank = (value: string | undefined) => value !== undefined && /^(?:|--|—|N\/A|TBC)(?:km)?$/i.test(value);
+
 export function parseCircuitReference(html: string, previous: CircuitReference, options?: {
-  /** Explicit opt-in: retain a verified record only if the source marks it unavailable. */
-  onPreservedLapRecord: (warning: string) => void;
+  /** Explicit opt-in: retain a verified fact only if the source marks it unavailable. */
+  onPreserved: (warning: string) => void;
 }): CircuitReference {
   const fields = referenceGrid(html);
+  const raceFact = (label: string, saved: number, minimum: number, maximum: number) => {
+    const value = fields.get(label)?.value;
+    if (!options || !isBlank(value)) return boundedNumber(value, minimum, maximum);
+    options.onPreserved(`Official source leaves "${label}" blank; preserved ${saved}`);
+    return saved;
+  };
   const next = {
     ...previous,
     length: boundedNumber(fields.get("Circuit Length")?.value, 2, 10),
-    firstGrandPrix: boundedNumber(fields.get("First Grand Prix")?.value, 1950, 2026),
-    raceLaps: boundedNumber(fields.get("Number of Laps")?.value, 30, 100),
-    raceDistance: boundedNumber(fields.get("Race Distance")?.value, 250, 330),
+    firstGrandPrix: boundedNumber(fields.get("First Grand Prix")?.value, 1950, REFERENCE_SEASON),
+    raceLaps: raceFact("Number of Laps", previous.raceLaps, 30, 100),
+    raceDistance: raceFact("Race Distance", previous.raceDistance, 250, 330),
   };
   if (!Number.isInteger(next.firstGrandPrix) || !Number.isInteger(next.raceLaps)) throw new Error("Expected whole years and laps");
   const lap = fields.get("Fastest lap time");
   if (!lap) throw new Error("Lap record field missing");
   if (/^\d:[0-5]\d\.\d{3}$/.test(lap.value)) {
     const holder = lap.extra.match(/^(.{2,70}) \((\d{4})\)$/);
-    if (!holder || Number(holder[2]) > 2026 || Number(holder[2]) < 1950) throw new Error("Lap record holder/year missing");
+    if (!holder || Number(holder[2]) > REFERENCE_SEASON || Number(holder[2]) < 1950) throw new Error("Lap record holder/year missing");
     next.lapRecord = lap.value;
     next.lapRecordHolder = holder[1];
     next.lapRecordYear = Number(holder[2]);
@@ -56,8 +68,8 @@ export function parseCircuitReference(html: string, previous: CircuitReference, 
     if (next.firstGrandPrix !== previous.firstGrandPrix || next.length !== previous.length) throw new Error("Cannot preserve a lap record across circuit identity or layout changes");
     if (!/^\d:[0-5]\d\.\d{3}$/.test(previous.lapRecord) || previous.lapRecord === "0:00.000" ||
       !/^.{2,70}$/.test(previous.lapRecordHolder.trim()) || /^(?:--|—|N\/A)$/.test(previous.lapRecordHolder.trim()) ||
-      !Number.isInteger(previous.lapRecordYear) || previous.lapRecordYear! < 1950 || previous.lapRecordYear! > 2026) throw new Error("Cannot preserve an invalid saved lap record");
-    options.onPreservedLapRecord(`Official source marks the lap record unavailable (${lap.value}); preserved verified ${previous.lapRecord} by ${previous.lapRecordHolder} (${previous.lapRecordYear})`);
+      !Number.isInteger(previous.lapRecordYear) || previous.lapRecordYear! < 1950 || previous.lapRecordYear! > REFERENCE_SEASON) throw new Error("Cannot preserve an invalid saved lap record");
+    options.onPreserved(`Official source marks the lap record unavailable (${lap.value}); preserved verified ${previous.lapRecord} by ${previous.lapRecordHolder} (${previous.lapRecordYear})`);
   }
   // Turn counts are not a consistently structured upstream field. Preserve the
   // reviewed value; a geometry change is reported for review by the sync job.
@@ -89,7 +101,7 @@ export function validateScheduleRefresh(previous: Record<string, string>, candid
   if (!candidate.race?.startsWith(`${raceDate}T`)) throw new Error("Race date changed; manual calendar reconciliation required");
   if (Object.keys(previous).sort().join() !== Object.keys(candidate).sort().join()) throw new Error("Weekend format changed");
   for (const time of Object.values(candidate)) {
-    if (!/^2026-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(time) || !Number.isFinite(Date.parse(time)) || new Date(time).toISOString().replace(".000Z", "Z") !== time || Math.abs(Date.parse(time) - Date.parse(candidate.race)) > 4 * 86400000) throw new Error("Invalid weekend timestamp");
+    if (!time.startsWith(raceDate.slice(0, 5)) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(time) || !Number.isFinite(Date.parse(time)) || new Date(time).toISOString().replace(".000Z", "Z") !== time || Math.abs(Date.parse(time) - Date.parse(candidate.race)) > 4 * 86400000) throw new Error("Invalid weekend timestamp");
   }
   const lockKey = previous.sprintQualifying ? "sprintQualifying" : "qualifying";
   const locking = previous[lockKey];

@@ -1,5 +1,5 @@
 /** Bump when the social-card design changes, so crawlers request a fresh image. */
-export const SOCIAL_IMAGE_VERSION = "2026-09-12.1";
+export const SOCIAL_IMAGE_VERSION = "2026-12-25.1";
 
 export function socialImagePath({ title, description, path, eyebrow }: { title: string; description: string; path: string; eyebrow?: string }): `/${string}` {
   const params = new URLSearchParams({ v: SOCIAL_IMAGE_VERSION, path, title, description });

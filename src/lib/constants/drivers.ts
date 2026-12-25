@@ -1,4 +1,9 @@
-import DRIVER_REFERENCE from "@/lib/data/driver-reference.json";
+import CURRENT_REFERENCE from "@/lib/data/driver-reference.json";
+import ARCHIVE_REFERENCE from "@/lib/data/archive/2026/driver-reference.json";
+import { CURRENT_SEASON, type Season } from "@/lib/season";
+
+// Identities outlive a seat: someone who raced only in 2026 keeps that number.
+const DRIVER_REFERENCE = { ...ARCHIVE_REFERENCE, ...CURRENT_REFERENCE };
 
 export interface Driver {
   id: string;
@@ -14,6 +19,7 @@ export interface Driver {
   slug: string;
 }
 
+/** Every driver the site knows, whichever season they raced in. Use getDrivers for an entry list. */
 export const DRIVERS: Record<string, Driver> = {
   verstappen: {
     ...DRIVER_REFERENCE.verstappen,
@@ -316,12 +322,28 @@ export const DRIVERS: Record<string, Driver> = {
   },
 } as const;
 
-export const DRIVER_LIST: Driver[] = Object.values(DRIVERS);
+const LEFT_AFTER_2026: ReadonlySet<string> = new Set(["ocon"]);
 
-export function getDriverBySlug(slug: string): Driver | undefined {
-  return DRIVER_LIST.find((driver) => driver.slug === slug);
+const ENTRIES: Record<Season, Driver[]> = {
+  2027: Object.values(DRIVERS).filter((driver) => !LEFT_AFTER_2026.has(driver.id)),
+  // Car numbers can change between seasons, so each entry list carries its own.
+  2026: Object.values(DRIVERS).map((driver) => ({
+    ...driver,
+    number: ARCHIVE_REFERENCE[driver.id as keyof typeof ARCHIVE_REFERENCE].number,
+  })),
+};
+
+export function getDrivers(season: Season): Driver[] {
+  return ENTRIES[season];
 }
 
-export function getDriversByTeam(teamId: string): Driver[] {
-  return DRIVER_LIST.filter((driver) => driver.teamId === teamId);
+/** The current season's entrants. */
+export const DRIVER_LIST: Driver[] = getDrivers(CURRENT_SEASON);
+
+export function getDriverBySlug(slug: string, season: Season = CURRENT_SEASON): Driver | undefined {
+  return getDrivers(season).find((driver) => driver.slug === slug);
+}
+
+export function getDriversByTeam(teamId: string, season: Season = CURRENT_SEASON): Driver[] {
+  return getDrivers(season).filter((driver) => driver.teamId === teamId);
 }

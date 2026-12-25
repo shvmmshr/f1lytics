@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, between, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { CURRENT_SEASON, type Season } from "@/lib/season";
 import { getDb } from "@/lib/db/client";
 import { leagueMembers, leagues, predictions, profiles, roundResults, scores } from "@/lib/db/schema";
 import { newId, newShareId } from "./ids";
@@ -109,10 +110,13 @@ export interface SeasonRow {
 
 const SEASON_CAP = 5000;
 
-/** Season totals for every player with at least one settled round, ranked. */
-export async function getSeasonLeaderboard(limit = 100, filterUserIds?: string[]): Promise<SeasonRow[]> {
+/** Race dates are ISO text, so a season is a plain range. */
+const inSeason = (column: typeof scores.raceDate | typeof roundResults.raceDate, season: Season) => between(column, `${season}-01-01`, `${season}-12-31`);
+
+/** Totals for every player with at least one settled round this season, ranked. */
+export async function getSeasonLeaderboard(limit = 100, filterUserIds?: string[], season: Season = CURRENT_SEASON): Promise<SeasonRow[]> {
   const db = getDb();
-  const base = db
+  const rows = await db
     .select({
       userId: scores.userId,
       displayName: profiles.displayName,
@@ -124,9 +128,9 @@ export async function getSeasonLeaderboard(limit = 100, filterUserIds?: string[]
     })
     .from(scores)
     .innerJoin(profiles, eq(profiles.userId, scores.userId))
+    .where(and(inSeason(scores.raceDate, season), filterUserIds ? inArray(scores.userId, filterUserIds) : undefined))
     .groupBy(scores.userId, profiles.displayName, profiles.tier, profiles.createdAt)
     .limit(SEASON_CAP);
-  const rows = await (filterUserIds ? base.where(inArray(scores.userId, filterUserIds)) : base);
   const ranked = rows
     .map((r) => ({ ...r, joinedAtMs: r.joinedAt.getTime() }))
     .sort(compareSeason);
@@ -311,12 +315,12 @@ export async function getLeagueStandings(leagueId: string): Promise<LeagueStandi
 
 // ── Rounds ───────────────────────────────────────────────────────────────
 
-/** Race date of the most recently settled round, or null before the first one. */
-export async function getLatestSettledRaceDate(): Promise<string | null> {
+/** Race date of the season's most recently settled round, or null before the first one. */
+export async function getLatestSettledRaceDate(season: Season = CURRENT_SEASON): Promise<string | null> {
   const rows = await getDb()
     .select({ raceDate: roundResults.raceDate })
     .from(roundResults)
-    .where(sql`${roundResults.raceSettledAt} is not null`)
+    .where(and(sql`${roundResults.raceSettledAt} is not null`, inSeason(roundResults.raceDate, season)))
     .orderBy(desc(roundResults.raceDate))
     .limit(1);
   return rows[0]?.raceDate ?? null;

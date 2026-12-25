@@ -1,5 +1,6 @@
 "use client";
 
+import { CURRENT_SEASON } from "@/lib/season";
 import { useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { formatRound, getNextEvent } from "@/lib/constants/circuits";
@@ -939,7 +940,7 @@ function IdleView({ lastRaceSessionKey }: { lastRaceSessionKey: number | null })
         {lastRaceSessionKey && (
           <div style={{ marginTop: 32, borderTop: `1px solid ${F1.line}`, paddingTop: 24 }}>
             <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.18em" }}>
-              WHILE YOU WAIT — REVIEW THE TIMING SCREEN FROM THE LAST RACE
+              WHILE YOU WAIT, REVIEW THE TIMING SCREEN FROM THE LAST RACE
             </Mono>
             <div className="flex justify-center" style={{ marginTop: 14 }}>
               <Link
@@ -1117,7 +1118,7 @@ function LiveLockedView({
         {lastRaceSessionKey && (
           <div style={{ marginTop: 32, borderTop: `1px solid ${F1.line}`, paddingTop: 24 }}>
             <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.18em" }}>
-              WHILE YOU WAIT — REVIEW THE TIMING SCREEN FROM THE LAST RACE
+              WHILE YOU WAIT, REVIEW THE TIMING SCREEN FROM THE LAST RACE
             </Mono>
             <div className="flex justify-center" style={{ marginTop: 14 }}>
               <Link
@@ -1319,7 +1320,7 @@ export function LiveContent({
               <TelemetryBlock
                 carData={view.isLive ? view.focusedCarData : null}
                 review={!view.isLive}
-                sessionYear={usingStream ? 2026 : Number(live.session?.dateStart.slice(0, 4) ?? 2026)}
+                sessionYear={usingStream ? CURRENT_SEASON : Number(live.session?.dateStart.slice(0, 4) ?? CURRENT_SEASON)}
                 driver={focusedDriver}
                 teamColor={focusedTeamColor}
               />

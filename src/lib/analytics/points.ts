@@ -1,5 +1,5 @@
 import type { RaceResult, SprintRace, ResultItem } from "@/lib/api/types";
-import { CIRCUIT_LIST, getApiRound } from "@/lib/constants/circuits";
+import { getApiRound, getCircuitByRaceDate } from "@/lib/constants/circuits";
 import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import { jolpicaDriverCode } from "@/lib/driver-map";
 
@@ -9,7 +9,7 @@ export interface PointsEntry { round: number; cumulativePoints: number }
 export function buildPointsProgression(races: RaceResult[], sprints: SprintRace[]) {
   const weekends = new Map<string, { round: number; rows: ResultItem[] }>();
   for (const race of [...races, ...sprints]) {
-    const circuit = CIRCUIT_LIST.find((c) => !c.cancelled && c.raceDate === race.date);
+    const circuit = getCircuitByRaceDate(race.date);
     if (!circuit || Number(race.round) !== getApiRound(circuit)) continue;
     const weekend = weekends.get(race.date) ?? { round: getApiRound(circuit), rows: [] };
     weekend.rows.push(...("SprintResults" in race ? race.SprintResults ?? [] : (race as RaceResult).Results ?? []));

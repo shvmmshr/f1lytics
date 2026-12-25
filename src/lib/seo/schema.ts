@@ -1,3 +1,4 @@
+import { seasonPath, type Season } from "@/lib/season";
 import type {
   BreadcrumbList,
   CollectionPage,
@@ -77,13 +78,13 @@ export function collectionSchema(
   ];
 }
 
-export function driverSchema(driver: Driver, team: Team): WithContext<Person> {
+export function driverSchema(driver: Driver, team: Team, season: Season): WithContext<Person> {
   const name = `${driver.firstName} ${driver.lastName}`;
   return {
     "@context": context,
     "@type": "Person",
     name,
-    url: absoluteUrl(`/drivers/${driver.slug}`),
+    url: absoluteUrl(seasonPath(season, `/drivers/${driver.slug}`)),
     image: absoluteUrl(driver.image as `/${string}`),
     birthDate: driver.dateOfBirth,
     nationality: driver.nationality,
@@ -95,26 +96,26 @@ export function driverSchema(driver: Driver, team: Team): WithContext<Person> {
     memberOf: {
       "@type": "SportsTeam",
       name: team.fullName,
-      url: absoluteUrl(`/teams/${team.slug}`),
+      url: absoluteUrl(seasonPath(season, `/teams/${team.slug}`)),
       sport: "Formula 1",
     },
   };
 }
 
-export function teamSchema(team: Team, drivers: readonly Driver[]): WithContext<SportsTeam> {
+export function teamSchema(team: Team, drivers: readonly Driver[], season: Season): WithContext<SportsTeam> {
   return {
     "@context": context,
     "@type": "SportsTeam",
     name: team.fullName,
     alternateName: team.name,
     sport: "Formula 1",
-    url: absoluteUrl(`/teams/${team.slug}`),
+    url: absoluteUrl(seasonPath(season, `/teams/${team.slug}`)),
     logo: absoluteUrl(team.logo as `/${string}`),
     location: { "@type": "Place", name: team.base },
     athlete: drivers.map((driver) => ({
       "@type": "Person",
       name: `${driver.firstName} ${driver.lastName}`,
-      url: absoluteUrl(`/drivers/${driver.slug}`),
+      url: absoluteUrl(seasonPath(season, `/drivers/${driver.slug}`)),
     })),
   };
 }
@@ -125,7 +126,7 @@ export function circuitSchema(circuit: Circuit): WithContext<Place> {
     "@type": "Place",
     name: circuit.name,
     alternateName: circuit.fullName,
-    url: absoluteUrl(`/circuits/${circuit.slug}`),
+    url: absoluteUrl(seasonPath(circuit.season, `/circuits/${circuit.slug}`)),
     image: absoluteUrl(circuit.trackImage as `/${string}`),
     address: {
       "@type": "PostalAddress",
@@ -147,9 +148,9 @@ export function raceSchema(
   return {
     "@context": context,
     "@type": "SportsEvent",
-    name: `2026 ${circuit.fullName}`,
+    name: `${circuit.season} ${circuit.fullName}`,
     description,
-    url: absoluteUrl(`/races/${circuit.slug}`),
+    url: absoluteUrl(seasonPath(circuit.season, `/races/${circuit.slug}`)),
     startDate: `${circuit.raceDate}T${circuit.raceTime}`,
     eventStatus: circuit.cancelled
       ? "https://schema.org/EventCancelled"

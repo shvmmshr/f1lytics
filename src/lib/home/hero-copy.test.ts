@@ -1,13 +1,13 @@
 import { getWeekendSchedule, SESSION_DURATIONS_MS } from "@/lib/constants/sessions";
 import { describe, expect, it } from "vitest";
 import { publishedGridSnapshot } from "@/lib/api/published-grids";
-import { CIRCUIT_LIST, DRIVER_LIST, getApiRound } from "@/lib/constants";
+import { DRIVER_LIST, getApiRound, getCircuits } from "@/lib/constants";
 import type { GridRow, RecentRace } from "@/lib/api/weekend";
 import { HEADLINE_MAX_EM, fitsHeadline, headlineWidthEm, heroCopy, properName, type HeroCopyInput } from "./hero-copy";
 
-const monza = CIRCUIT_LIST.find((c) => c.slug === "italian-gp")!;
-const madrid = CIRCUIT_LIST.find((c) => c.slug === "madrid-gp")!;
-const sprintRound = CIRCUIT_LIST.find((c) => c.isSprint && !c.cancelled)!;
+const monza = getCircuits(2026).find((c) => c.slug === "italian-gp")!;
+const madrid = getCircuits(2026).find((c) => c.slug === "madrid-gp")!;
+const sprintRound = getCircuits(2026).find((c) => c.isSprint && !c.cancelled)!;
 
 const row = (position: number, driverName: string, teamName: string, time: string | null = "1:21.786"): GridRow => ({
   position,
@@ -21,6 +21,7 @@ const row = (position: number, driverName: string, teamName: string, time: strin
 const monzaGrid = [row(1, "Pierre Gasly", "Alpine"), row(2, "George Russell", "Mercedes"), row(3, "Oscar Piastri", "McLaren")];
 
 const monzaResult: RecentRace = {
+  raceDate: monza.raceDate,
   slug: "italian-gp",
   name: monza.name,
   round: getApiRound(monza),
@@ -118,7 +119,7 @@ describe("heroCopy phases", () => {
   });
 
   it("uses Verstappen for pole and keeps the published Vegas grid marked provisional", () => {
-    const vegas = CIRCUIT_LIST.find((c) => c.slug === "las-vegas-gp")!;
+    const vegas = getCircuits(2026).find((c) => c.slug === "las-vegas-gp")!;
     const grid = publishedGridSnapshot(vegas.raceDate, Date.parse("2026-11-21T08:00:00Z"))!;
     const copy = heroCopy({
       ...base,
@@ -211,7 +212,7 @@ describe("heroCopy phases", () => {
   });
 
   it("post-race: a long city falls back to the round number", () => {
-    const madridResult: RecentRace = { ...monzaResult, slug: "madrid-gp", name: madrid.name, round: getApiRound(madrid) };
+    const madridResult: RecentRace = { ...monzaResult, raceDate: madrid.raceDate, slug: "madrid-gp", name: madrid.name, round: getApiRound(madrid) };
     const copy = heroCopy({ ...base, nextRace: null, weekend: null, recentRace: madridResult });
     expect(copy.line2).toBe("WINS RD 14.");
     expect(fitsHeadline(copy.line2!)).toBe(true);
@@ -219,7 +220,7 @@ describe("heroCopy phases", () => {
 
   it("season: the gap, rounds to go and the next race with its date", () => {
     const copy = heroCopy({ ...base, nextRace: madrid, weekend: null });
-    const toGo = CIRCUIT_LIST.filter((c) => !c.cancelled && c.round >= madrid.round).length;
+    const toGo = getCircuits(2026).filter((c) => !c.cancelled && c.round >= madrid.round).length;
     expect(copy.phase).toBe("season");
     expect(copy.eyebrow).toBe(`NEXT · RD 14 · ${madrid.fullName.toUpperCase()}`);
     expect(copy.line1).toBe("ANTONELLI");
@@ -247,7 +248,7 @@ describe("heroCopy phases", () => {
     expect(tied.line2).toBe("DECODED.");
     expect(tied.description).toContain(`Next up: the ${madrid.fullName}`);
     const seasonOver = heroCopy({ ...base, nextRace: null, weekend: null, leader: undefined, runnerUp: undefined });
-    expect(seasonOver.eyebrow).toBe("2026 SEASON · TELEMETRY & ANALYSIS");
+    expect(seasonOver.eyebrow).toBe("2027 SEASON · TELEMETRY & ANALYSIS");
     expect(seasonOver.secondary).toEqual({ label: "EXPLORE RACES →", href: "/races" });
   });
 });

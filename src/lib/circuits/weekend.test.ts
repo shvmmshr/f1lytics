@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { CIRCUITS } from "@/lib/constants/circuits";
+import { getCircuits } from "@/lib/constants/circuits";
 import { WEEKEND_SCHEDULES, SESSION_DURATIONS_MS } from "@/lib/constants/sessions";
 import type { RaceResult, ResultItem } from "@/lib/api/types";
 import { circuitLapRecord, circuitWeekendState, matchingCircuitRace } from "./weekend";
 
-const madrid = CIRCUITS.madrid;
+function venue(id: string) {
+  const circuit = getCircuits(2026).find((candidate) => candidate.id === id);
+  if (!circuit) throw new Error(`missing ${id}`);
+  return circuit;
+}
+const madrid = venue("madrid");
+const bahrain = venue("bahrain");
 function race(time = "1:32.000", date = madrid.raceDate, season = "2026"): RaceResult {
   return { season, round: "14", date, raceName: "Spanish Grand Prix", url: "", Circuit: { circuitId: "madrid", url: "", circuitName: "Madring", Location: { lat: "0", long: "0", locality: "Madrid", country: "Spain" } }, Results: [{ position: "1", status: "Finished", Driver: { driverId: "test", givenName: "Test", familyName: "Driver" }, FastestLap: { Time: { time } } } as ResultItem] };
 }
@@ -24,8 +30,8 @@ describe("circuit weekend freshness", () => {
     expect(circuitWeekendState(madrid, Date.parse("2026-09-15"), race("1:20.000", "2026-09-06"))).toBe("awaiting");
   });
   it("keeps cancelled events cancelled, even if a result is supplied", () => {
-    expect(circuitWeekendState(CIRCUITS.bahrain, Date.parse("2026-12-01"), race("1:20.000", CIRCUITS.bahrain.raceDate))).toBe("cancelled");
-    expect(matchingCircuitRace(CIRCUITS.bahrain, race("1:20.000", CIRCUITS.bahrain.raceDate))).toBeUndefined();
+    expect(circuitWeekendState(bahrain, Date.parse("2026-12-01"), race("1:20.000", bahrain.raceDate))).toBe("cancelled");
+    expect(matchingCircuitRace(bahrain, race("1:20.000", bahrain.raceDate))).toBeUndefined();
   });
   it("fills a maiden circuit record from its first published race", () => {
     const maiden = { ...madrid, lapRecord: "—", lapRecordHolder: "—", lapRecordYear: undefined };

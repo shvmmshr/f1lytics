@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { CIRCUIT_LIST, DRIVER_LIST, TEAM_LIST } from "@/lib/constants";
+import { getCircuits, getDrivers, getTeams } from "@/lib/constants";
+import { ARCHIVE_SEASON, SEASONS, seasonPath, type Season } from "@/lib/season";
 import { SITE_URL } from "@/lib/seo/metadata";
 import { env } from "@/lib/env";
 
@@ -22,27 +23,29 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/about",
     "/privacy",
     "/support",
-    ...(env.lockInEnabled ? (["/lockin", "/lockin/leaderboard", "/lockin/leagues"] as const) : []),
+    "/lockin",
+    "/lockin/daily",
+    "/lockin/rules",
+    ...(env.lockInEnabled ? (["/lockin/leaderboard", "/lockin/leagues"] as const) : []),
+    `/${ARCHIVE_SEASON}`,
+    ...(["/standings", "/calendar", "/drivers", "/teams", "/circuits", "/races"] as const).map((path) => seasonPath(ARCHIVE_SEASON, path)),
   ];
 
   const staticPages = staticPaths.map((path) => ({
     url: path === "/" ? SITE_URL : `${SITE_URL}${path}`,
   }));
-  const circuitPages = CIRCUIT_LIST.map((circuit) => ({
-    url: `${SITE_URL}/circuits/${circuit.slug}`,
-  }));
-  const driverPages = DRIVER_LIST.map((driver) => ({
-    url: `${SITE_URL}/drivers/${driver.slug}`,
-  }));
-  const teamPages = TEAM_LIST.map((team) => ({
-    url: `${SITE_URL}/teams/${team.slug}`,
-  }));
-  const racePages = CIRCUIT_LIST.filter((circuit) => !circuit.cancelled).map((circuit) => {
-    const scheduledStart = new Date(`${circuit.raceDate}T${circuit.raceTime}`);
-    return scheduledStart.getTime() < now
-      ? { url: `${SITE_URL}/races/${circuit.slug}`, lastModified: scheduledStart }
-      : { url: `${SITE_URL}/races/${circuit.slug}` };
-  });
+  return [...staticPages, ...SEASONS.flatMap((season) => detailPages(season, now))];
+}
 
-  return [...staticPages, ...circuitPages, ...driverPages, ...teamPages, ...racePages];
+function detailPages(season: Season, now: number): MetadataRoute.Sitemap {
+  const page = (path: `/${string}`) => ({ url: `${SITE_URL}${seasonPath(season, path)}` });
+  return [
+    ...getCircuits(season).map((circuit) => page(`/circuits/${circuit.slug}`)),
+    ...getDrivers(season).map((driver) => page(`/drivers/${driver.slug}`)),
+    ...Object.values(getTeams(season)).map((team) => page(`/teams/${team.slug}`)),
+    ...getCircuits(season).filter((circuit) => !circuit.cancelled).map((circuit) => {
+      const start = new Date(`${circuit.raceDate}T${circuit.raceTime}`);
+      return { ...page(`/races/${circuit.slug}`), ...(start.getTime() < now ? { lastModified: start } : {}) };
+    }),
+  ];
 }

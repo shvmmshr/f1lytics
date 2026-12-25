@@ -1,4 +1,5 @@
-import { CIRCUIT_LIST, getApiRound, type Circuit } from "@/lib/constants/circuits";
+import { getApiRound, getCircuits, type Circuit } from "@/lib/constants/circuits";
+import { CURRENT_SEASON, SEASONS, seasonOf, type Season } from "@/lib/season";
 import { SESSION_DURATIONS_MS, getWeekendSchedule } from "@/lib/constants/sessions";
 
 /**
@@ -7,6 +8,7 @@ import { SESSION_DURATIONS_MS, getWeekendSchedule } from "@/lib/constants/sessio
  * UTC epoch milliseconds derived from the baked weekend timetable.
  */
 export interface Round {
+  season: Season;
   raceDate: string;
   slug: string;
   name: string;
@@ -34,6 +36,7 @@ function toRound(circuit: Circuit): Round | null {
   const sprintStart = sched.sprint ? new Date(sched.sprint).getTime() : null;
   const raceStart = new Date(sched.race).getTime();
   return {
+    season: circuit.season,
     raceDate: circuit.raceDate,
     slug: circuit.slug,
     name: circuit.name,
@@ -48,35 +51,44 @@ function toRound(circuit: Circuit): Round | null {
   };
 }
 
-let cachedRounds: Round[] | null = null;
+const cachedRounds = new Map<Season, Round[]>();
 
-/** Every non-cancelled round with a timetable, in calendar order. */
-export function getRounds(): Round[] {
-  if (!cachedRounds) {
-    cachedRounds = CIRCUIT_LIST.filter((c) => !c.cancelled)
+/** Every non-cancelled round of a season with a timetable, in calendar order. */
+export function getRounds(season: Season = CURRENT_SEASON): Round[] {
+  let rounds = cachedRounds.get(season);
+  if (!rounds) {
+    rounds = getCircuits(season).filter((c) => !c.cancelled)
       .map(toRound)
       .filter((r): r is Round => r !== null);
+    cachedRounds.set(season, rounds);
   }
-  return cachedRounds;
+  return rounds;
 }
 
+/** Rounds of every season held, in date order, so time-based lookups work across a new year. */
+function getAllRounds(): Round[] {
+  return SEASONS.flatMap((season) => getRounds(season)).sort((a, b) => a.lockAtMs - b.lockAtMs);
+}
+
+/** Saved calls outlive a season, so a date finds its round in whichever year it belongs to. */
 export function getRoundByDate(raceDate: string): Round | undefined {
-  return getRounds().find((r) => r.raceDate === raceDate);
+  const season = seasonOf(raceDate);
+  return season && getRounds(season).find((r) => r.raceDate === raceDate);
 }
 
-export function getRoundBySlug(slug: string): Round | undefined {
-  return getRounds().find((r) => r.slug === slug);
+export function getRoundBySlug(slug: string, season: Season = CURRENT_SEASON): Round | undefined {
+  return getRounds(season).find((r) => r.slug === slug);
 }
 
 /** The single round accepting picks: the earliest whose lock time is still ahead. */
 export function getOpenRound(nowMs: number): Round | undefined {
-  return getRounds().find((r) => r.lockAtMs > nowMs);
+  return getAllRounds().find((r) => r.lockAtMs > nowMs);
 }
 
 /** The round whose weekend contains now, for the live-tower overlay: lock time minus 3 days to race end plus 1 day. */
 export function getWeekendRound(nowMs: number): Round | undefined {
   const DAY = 24 * 60 * 60_000;
-  return getRounds().find((r) => nowMs >= r.lockAtMs - 3 * DAY && nowMs <= r.raceEndsAtMs + DAY);
+  return getAllRounds().find((r) => nowMs >= r.lockAtMs - 3 * DAY && nowMs <= r.raceEndsAtMs + DAY);
 }
 
 /** Phases that apply to a round, in settlement order. */

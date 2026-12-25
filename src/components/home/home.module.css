@@ -1,0 +1,164 @@
+/* Homepage scenes. The circuit is the one loud thing; everything around it stays quiet. */
+
+/* ── Hero ─────────────────────────────────────────────── */
+.hero { isolation: isolate; }
+.hero:not([data-running]) :global(.start-lights) span { animation-play-state: paused; }
+
+.stage { position: relative; z-index: -1; height: 66vw; max-height: 420px; margin-bottom: -24px; }
+.stageCanvas { display: block; width: 100%; height: 100%; }
+.stageFallback { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #3f3f46; stroke-width: 34; stroke-linejoin: round; }
+
+.heroTop {
+  position: relative;
+  display: grid;
+  gap: 32px;
+  width: 100%;
+  max-width: calc(var(--content-wide) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding: 0 var(--page-gutter) 36px;
+}
+
+.stageCaption { margin-top: 28px; max-width: 46ch; font-size: 13px; line-height: 1.6; color: var(--color-text-muted); }
+.stageCaption a { color: var(--color-text-secondary); text-decoration: underline; text-underline-offset: 4px; }
+.stageCaption a:hover { color: var(--color-text-primary); }
+
+@media (min-width: 1024px) {
+  .stage { position: absolute; top: 0; right: 0; width: min(68%, 1240px); height: min(calc(100svh - 108px), 860px); max-height: none; margin: 0; }
+  /* The headline sits over the far edge of the circuit; keep it readable there. */
+  .stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #08080a 0%, rgb(8 8 10 / 0.55) 16%, transparent 38%); }
+  .heroTop { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; min-height: min(calc(100svh - 108px), 860px); padding-block: 40px; }
+}
+
+.desk { border-top: 1px solid var(--color-line); background: var(--color-bg-ink); }
+.deskCards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  max-width: calc(var(--content-wide) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding: 24px var(--page-gutter) 32px;
+}
+
+/* ── Shared section type ──────────────────────────────── */
+.section { padding: clamp(64px, 9vw, 128px) var(--page-gutter); }
+.inner { max-width: var(--content-wide); margin-inline: auto; }
+.heading { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(38px, 6.4vw, 92px); line-height: 0.96; letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; }
+.lede { max-width: 58ch; margin-top: 28px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.6; color: var(--color-text-secondary); }
+.textLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-text-primary); text-decoration: underline; text-decoration-color: var(--color-signal-red); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.textLink:hover { text-decoration-color: currentColor; }
+
+/* ── 2026 in the books ────────────────────────────────── */
+.archive { position: relative; background: #0f0f12; border-block: 1px solid var(--color-line); overflow: hidden; }
+.archiveTop { display: grid; gap: 40px; }
+.champion { position: relative; min-height: 320px; }
+.championPhoto { position: absolute; right: 0; top: -20px; width: 280px; height: 420px; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
+.championPhoto img { width: 100%; height: auto; }
+.championNumber { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(120px, 17vw, 260px); line-height: 0.8; letter-spacing: -0.05em; color: #27f4d2; opacity: 0.14; position: absolute; right: 210px; top: 0; }
+.championCopy { position: relative; }
+@media (max-width: 899px) {
+  .champion { padding-bottom: 24px; }
+  .championCopy { max-width: 62%; }
+  .championPhoto { width: 44%; max-width: 260px; height: 330px; right: -8%; }
+  .championNumber { right: 30%; }
+}
+
+.chart { position: relative; margin-top: 32px; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chartLine { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.chartTip { position: absolute; top: 0; min-width: 190px; padding: 12px 14px; background: #1c1c22; border: 1px solid var(--color-line-hi); font-size: 13px; pointer-events: none; }
+.chartTip dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin-top: 8px; }
+.chartTip dd { font-variant-numeric: tabular-nums; text-align: right; }
+
+.winners { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(84px, 8.1%), 1fr)); gap: 2px; margin-top: 36px; }
+.winner { display: grid; gap: 2px; min-height: 76px; padding: 10px 10px 8px; background: #18181d; border-top: 4px solid var(--team); transition: background 180ms; }
+.winner:hover { background: color-mix(in srgb, var(--team) 22%, #18181d); }
+.winnerCode { font-family: var(--font-antonio); font-weight: 700; font-size: 22px; line-height: 1.1; }
+.winnerRace { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── The tour ─────────────────────────────────────────── */
+.tour { position: relative; height: calc(var(--rounds) * 30vh + 60vh); background: var(--color-bg-ink); }
+.tourView { position: sticky; top: 64px; height: calc(100svh - 64px); overflow: hidden; display: flex; flex-direction: column; }
+.tourCanvas { position: absolute; left: 0; top: 0; width: 100%; height: 58%; }
+.tourCopy { position: relative; margin-top: auto; padding: 0 var(--page-gutter) 20px; pointer-events: none; }
+.tourCopy a, .tourCopy button { pointer-events: auto; }
+.tourRound { font-size: 15px; color: var(--color-text-secondary); }
+.tourName { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(44px, 8.6vw, 132px); line-height: 0.92; letter-spacing: -0.04em; text-transform: uppercase; }
+.tourIn > * { animation: tour-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.tourIn > :nth-child(2) { animation-delay: 30ms; }
+.tourIn > :nth-child(3) { animation-delay: 60ms; }
+@keyframes tour-in { from { transform: translateY(18px); opacity: 0; } }
+.tourFacts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 14px; font-size: 15px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.tourNote { color: var(--color-signal-amber); }
+.rail { display: flex; align-items: flex-end; margin-top: 16px; pointer-events: auto; }
+.tick { flex: 1; display: flex; align-items: flex-end; height: 44px; padding: 0 1px; cursor: pointer; }
+.tick span { width: 100%; height: 8px; background: #3f3f46; transform-origin: bottom; transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background 160ms; }
+.tick[data-sprint="true"] span { background: #8a6420; }
+.tick:hover span { transform: scaleY(2); }
+.tick[aria-current="step"] span { background: var(--color-signal-red); transform: scaleY(3.4); }
+
+@media (min-width: 900px) {
+  .tourCanvas { left: 30%; width: 70%; height: 88%; }
+  .tourCopy { padding-bottom: 32px; }
+}
+
+/* ── What changes ─────────────────────────────────────── */
+.changes { display: grid; gap: 0; margin-top: clamp(40px, 5vw, 72px); }
+.change { display: grid; gap: 12px 48px; padding: 32px 0; border-top: 1px solid var(--color-line-hi); }
+.change h3 { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(28px, 3.4vw, 48px); line-height: 1.04; letter-spacing: -0.02em; }
+.change p { max-width: 62ch; line-height: 1.7; color: var(--color-text-secondary); }
+.outlines { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.outlineItem { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.outlineItem svg { width: 64px; height: 64px; fill: none; stroke: #f4f4f5; stroke-width: 60; stroke-linejoin: round; }
+.outlineItem:hover svg { stroke: var(--color-signal-red); }
+.outlineItem[data-gone="true"] svg { stroke: #5c5c66; }
+.dates { display: grid; gap: 10px; }
+.dates div { display: grid; grid-template-columns: 104px 1fr; gap: 16px; }
+.dates dt { font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.dates dd { color: var(--color-text-secondary); }
+@media (min-width: 900px) { .change { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); padding: 48px 0; } }
+
+/* ── The grid ─────────────────────────────────────────── */
+.lineup { display: flex; flex-direction: column; gap: 2px; margin-top: 40px; }
+.teamRow { position: relative; display: grid; grid-template-columns: 6px 1fr; background: #141418; }
+.teamRow::before { content: ""; background: var(--team); }
+.teamBody { padding: 14px 16px; }
+.teamName { font-size: 14px; color: var(--color-text-secondary); }
+.teamDrivers { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.teamDriver { display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; font-family: var(--font-antonio); font-weight: 700; font-size: 24px; }
+.teamDriver small { font-family: var(--font-jetbrains-mono); font-weight: 400; font-size: 13px; color: var(--color-text-muted); }
+.teamDriver:hover { text-decoration: underline; text-underline-offset: 5px; }
+.portraits { display: none; }
+@media (min-width: 1024px) {
+  .lineup { flex-direction: row; height: 560px; }
+  .teamRow { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-top: 5px solid var(--team); background: linear-gradient(180deg, color-mix(in srgb, var(--team) 26%, #101014), #101014 72%); transition: flex-grow 480ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .teamRow::before { content: none; }
+  .teamRow:hover, .teamRow:focus-within { flex-grow: 3.6; }
+  .portraits { display: block; position: absolute; inset: 24px 0 0; }
+  .portraits img { position: absolute; top: 0; left: 50%; width: 230px; max-width: none; height: auto; transform: translateX(-50%); transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms; }
+  .portraits img:nth-child(2) { opacity: 0; }
+  .teamRow:hover .portraits img:nth-child(1), .teamRow:focus-within .portraits img:nth-child(1) { transform: translateX(-88%); }
+  .teamRow:hover .portraits img:nth-child(2), .teamRow:focus-within .portraits img:nth-child(2) { opacity: 1; transform: translateX(-12%); }
+  .teamBody { position: relative; min-width: 0; padding: 90px 12px 16px; background: linear-gradient(transparent, #0c0c0e 58%); }
+  .teamName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .teamDrivers { flex-direction: column; gap: 0; }
+  .teamDriver { gap: 6px; font-size: 18px; white-space: nowrap; }
+}
+
+/* ── Lock In ──────────────────────────────────────────── */
+.game { position: relative; overflow: hidden; background: var(--color-signal-red); color: #08080a; }
+.gameInner { display: grid; gap: 40px; align-items: end; }
+.game .lede { color: #1d0603; font-weight: 500; }
+.gameButtons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.gameButton { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; font-weight: 600; background: #08080a; color: #f4f4f5; }
+.gameButton:hover { background: #26262e; }
+.gameButtonQuiet { background: transparent; color: #08080a; box-shadow: inset 0 0 0 2px #08080a; }
+.gameButtonQuiet:hover { background: rgb(8 8 10 / 0.1); }
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; }
+.step { display: grid; place-items: start; padding: 14px 16px; background: #08080a; color: #f4f4f5; }
+.step b { font-family: var(--font-antonio); font-size: clamp(48px, 6vw, 88px); line-height: 1; }
+.step span { font-size: 14px; color: var(--color-text-secondary); }
+.step:nth-child(1) { height: 170px; }
+.step:nth-child(2) { height: 230px; }
+.step:nth-child(3) { height: 134px; }
+@media (min-width: 900px) { .gameInner { grid-template-columns: 1.2fr 1fr; } }

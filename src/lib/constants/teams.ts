@@ -1,4 +1,6 @@
 import TEAM_REFERENCE from "@/lib/data/team-reference.json";
+import ARCHIVE_REFERENCE from "@/lib/data/archive/2026/team-reference.json";
+import { CURRENT_SEASON, type Season } from "@/lib/season";
 
 export interface Team {
   id: string;
@@ -115,8 +117,21 @@ export const TEAMS: Record<string, Team> = {
   },
 } as const;
 
+/** The same eleven teams and drivers finished 2026; names, bases and leadership are as they were then. */
+const ENTRIES: Record<Season, Record<string, Team>> = {
+  2027: TEAMS,
+  2026: Object.fromEntries(
+    Object.entries(ARCHIVE_REFERENCE).map(([id, reference]) => [id, { ...TEAMS[id], ...reference }]),
+  ),
+};
+
+export function getTeams(season: Season): Record<string, Team> {
+  return ENTRIES[season];
+}
+
+/** The current season's teams. */
 export const TEAM_LIST: Team[] = Object.values(TEAMS);
 
-export function getTeamBySlug(slug: string): Team | undefined {
-  return TEAM_LIST.find((team) => team.slug === slug);
+export function getTeamBySlug(slug: string, season: Season = CURRENT_SEASON): Team | undefined {
+  return Object.values(getTeams(season)).find((team) => team.slug === slug);
 }

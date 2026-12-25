@@ -1,0 +1,48 @@
+import Image from "next/image";
+import Link from "next/link";
+import { buildSeasonReview } from "@/lib/analytics/season-review";
+import { ARCHIVE_SEASON, seasonPath } from "@/lib/season";
+import { TitleRaceChart } from "./title-race-chart";
+import styles from "./home.module.css";
+
+const LINES = 5;
+
+/** The season just gone: the champion, how the title was won, and every winner. */
+export async function SeasonArchiveSection() {
+  const review = await buildSeasonReview(ARCHIVE_SEASON);
+  const [champion, runnerUp] = review.drivers;
+  return (
+    <section className={`${styles.archive} ${styles.section}`} aria-labelledby="archive-heading">
+      <div className={styles.inner}>
+        <div className={styles.champion}>
+          <span className={styles.championNumber} aria-hidden>{champion.wins}</span>
+          <div className={styles.championPhoto} aria-hidden>
+            <Image src="/drivers/antonelli-champion-2026.webp" alt="" width={720} height={2069} sizes="280px" />
+          </div>
+          <div className={styles.championCopy}>
+            <h2 id="archive-heading" className={styles.heading}>{ARCHIVE_SEASON} belonged<br />to {champion.lastName}</h2>
+            <p className={styles.lede} style={{ maxWidth: "44ch" }}>
+              {champion.wins} wins from {review.rounds.length} races and a title won by {champion.points - runnerUp.points} points over {runnerUp.lastName}. {review.constructors[0].name} took the constructors’ championship with {review.constructors[0].points}.
+            </p>
+            <p className="mt-3"><Link href={`/${ARCHIVE_SEASON}`} className={styles.textLink}>Open the {ARCHIVE_SEASON} season</Link></p>
+          </div>
+        </div>
+        <TitleRaceChart
+          lines={review.drivers.slice(0, LINES).map((driver) => ({ name: driver.lastName, points: driver.progression }))}
+          rounds={review.rounds.map((round) => round.name)}
+          championColor={champion.color}
+        />
+        <ol className={styles.winners} aria-label={`Every ${ARCHIVE_SEASON} race winner`}>
+          {review.rounds.map((round) => (
+            <li key={round.slug}>
+              <Link href={seasonPath(ARCHIVE_SEASON, `/races/${round.slug}`)} className={styles.winner} style={{ "--team": round.winnerColor } as React.CSSProperties} aria-label={`Round ${round.round}, ${round.name}: won by ${round.winner}`}>
+                <span className={styles.winnerCode}>{round.winnerCode}</span>
+                <span className={styles.winnerRace}>{round.city}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}

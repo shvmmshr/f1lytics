@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { CIRCUIT_LIST, ROUND_COUNT, formatRound, getApiRound, getCircuitBySlug, getRoundNumber } from "./circuits";
+import { CIRCUIT_LIST, ROUND_COUNT, formatRound, getApiRound, getCircuitBySlug, getCircuits, getRoundCount, getRoundNumber } from "./circuits";
+import { WEEKEND_SCHEDULES } from "./sessions";
+
+const CALENDAR_2026 = getCircuits(2026);
 
 function bySlug(slug: string) {
-  const c = getCircuitBySlug(slug);
+  const c = getCircuitBySlug(slug, 2026);
   if (!c) throw new Error(`missing circuit ${slug}`);
   return c;
 }
 
 describe("getApiRound", () => {
-  const cancelled = CIRCUIT_LIST.filter((c) => c.cancelled);
+  const cancelled = CALENDAR_2026.filter((c) => c.cancelled);
 
   it("has exactly the cancelled rounds the calendar documents", () => {
     expect(cancelled.map((c) => c.slug).sort()).toEqual(["bahrain-gp", "saudi-arabian-gp"]);
@@ -27,14 +30,14 @@ describe("getApiRound", () => {
   });
 
   it("maps the active calendar onto a dense 1..N range with no duplicates", () => {
-    const apiRounds = CIRCUIT_LIST.filter((c) => !c.cancelled).map(getApiRound);
+    const apiRounds = CALENDAR_2026.filter((c) => !c.cancelled).map(getApiRound);
     expect(new Set(apiRounds).size).toBe(apiRounds.length);
     expect(Math.min(...apiRounds)).toBe(1);
     expect(Math.max(...apiRounds)).toBe(apiRounds.length);
   });
 
   it("keeps race dates unique, since race date is the join key", () => {
-    const dates = CIRCUIT_LIST.map((c) => c.raceDate);
+    const dates = CALENDAR_2026.map((c) => c.raceDate);
     expect(new Set(dates).size).toBe(dates.length);
   });
 });
@@ -52,13 +55,13 @@ const OFFICIAL_ROUNDS: Record<string, number> = {
 describe("displayed round numbers", () => {
   it("matches the official calendar for every race", () => {
     const shown = Object.fromEntries(
-      CIRCUIT_LIST.filter((c) => !c.cancelled).map((c) => [c.slug, getRoundNumber(c)])
+      CALENDAR_2026.filter((c) => !c.cancelled).map((c) => [c.slug, getRoundNumber(c)])
     );
     expect(shown).toEqual(OFFICIAL_ROUNDS);
   });
 
   it("counts 23 rounds, leaving out the cancelled races", () => {
-    expect(ROUND_COUNT).toBe(23);
+    expect(getRoundCount(2026)).toBe(23);
   });
 
   it("shows Qatar as round 22 and Abu Dhabi as round 23", () => {
@@ -70,5 +73,34 @@ describe("displayed round numbers", () => {
   it("gives cancelled races no round number", () => {
     expect(getRoundNumber(bySlug("bahrain-gp"))).toBeUndefined();
     expect(formatRound(bySlug("saudi-arabian-gp"))).toBe("—");
+  });
+});
+
+// https://www.formula1.com/en/racing/2027 (checked 25 Dec 2026).
+describe("the 2027 calendar", () => {
+  it("has 24 rounds numbered in date order, none cancelled", () => {
+    expect(ROUND_COUNT).toBe(24);
+    expect(CIRCUIT_LIST.map(getRoundNumber)).toEqual(CIRCUIT_LIST.map((_, index) => index + 1));
+    expect(CIRCUIT_LIST.map((c) => c.raceDate)).toEqual(CIRCUIT_LIST.map((c) => c.raceDate).sort());
+    expect(CIRCUIT_LIST[0]).toMatchObject({ slug: "bahrain-gp", raceDate: "2027-03-14" });
+    expect(CIRCUIT_LIST[23]).toMatchObject({ slug: "abu-dhabi-gp", raceDate: "2027-12-12" });
+  });
+
+  it("runs ten sprint weekends, each with a sprint timetable", () => {
+    const sprints = CIRCUIT_LIST.filter((c) => c.isSprint);
+    expect(sprints).toHaveLength(10);
+    for (const c of CIRCUIT_LIST) expect(Boolean(WEEKEND_SCHEDULES[c.raceDate]?.sprint), c.slug).toBe(c.isSprint);
+  });
+
+  it("keeps slugs and dates unique within a season and dates unique across both", () => {
+    expect(new Set(CIRCUIT_LIST.map((c) => c.slug)).size).toBe(24);
+    const dates = [...CIRCUIT_LIST, ...CALENDAR_2026].map((c) => c.raceDate);
+    expect(new Set(dates).size).toBe(dates.length);
+  });
+
+  it("brings in Portugal and Turkey and drops Barcelona, Zandvoort and Sepang", () => {
+    const slugs = CIRCUIT_LIST.map((c) => c.slug);
+    expect(slugs).toEqual(expect.arrayContaining(["portuguese-gp", "turkish-gp"]));
+    for (const gone of ["spanish-gp", "dutch-gp", "bahrain-gp-malaysia"]) expect(slugs).not.toContain(gone);
   });
 });

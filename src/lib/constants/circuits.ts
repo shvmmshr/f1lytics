@@ -1,8 +1,14 @@
-import CIRCUIT_REFERENCE from "@/lib/data/circuit-reference.json";
-import SESSION_REFERENCE from "@/lib/data/session-reference.json";
+import CURRENT_CIRCUITS from "@/lib/data/circuit-reference.json";
+import CURRENT_SESSIONS from "@/lib/data/session-reference.json";
+import ARCHIVE_CIRCUITS from "@/lib/data/archive/2026/circuit-reference.json";
+import ARCHIVE_SESSIONS from "@/lib/data/archive/2026/session-reference.json";
+import { CURRENT_SEASON, seasonOf, type Season } from "@/lib/season";
+import { VENUES, type VenueId } from "./venues";
 
 export interface Circuit {
-  id: string;
+  id: VenueId;
+  /** The championship this event belongs to. A venue has one record per season. */
+  season: Season;
   name: string;
   fullName: string;
   country: string;
@@ -36,474 +42,152 @@ export interface Circuit {
   cancelled?: boolean;
 }
 
-export const CIRCUITS: Record<string, Circuit> = {
-  albert_park: {
-    ...CIRCUIT_REFERENCE.albert_park,
-    id: "albert_park",
-    name: "Albert Park",
-    fullName: "Australian Grand Prix",
-    country: "Australia",
-    countryCode: "AU",
-    city: "Melbourne",
-    coordinates: { lat: -37.8497, lng: 144.968 },
-    raceDate: "2026-03-08",
-    raceTime: "04:00:00Z",
-    qualifyingTime: "05:00:00Z",
-    round: 1,
-    isSprint: false,
-    slug: "australian-gp",
-
-  },
-  shanghai: {
-    ...CIRCUIT_REFERENCE.shanghai,
-    id: "shanghai",
-    name: "Shanghai International Circuit",
-    fullName: "Chinese Grand Prix",
-    country: "China",
-    countryCode: "CN",
-    city: "Shanghai",
-    coordinates: { lat: 31.3389, lng: 121.2198 },
-    raceDate: "2026-03-15",
-    raceTime: "07:00:00Z",
-    qualifyingTime: "07:00:00Z",
-    sprintDate: "2026-03-14",
-    sprintTime: "03:00:00Z",
-    round: 2,
-    isSprint: true,
-    slug: "chinese-gp",
-
-  },
-  suzuka: {
-    ...CIRCUIT_REFERENCE.suzuka,
-    id: "suzuka",
-    name: "Suzuka International Racing Course",
-    fullName: "Japanese Grand Prix",
-    country: "Japan",
-    countryCode: "JP",
-    city: "Suzuka",
-    coordinates: { lat: 34.8431, lng: 136.5407 },
-    raceDate: "2026-03-29",
-    raceTime: "05:00:00Z",
-    qualifyingTime: "06:00:00Z",
-    round: 3,
-    isSprint: false,
-    slug: "japanese-gp",
-
-  },
-  bahrain: {
-    ...CIRCUIT_REFERENCE.bahrain,
-    id: "bahrain",
-    name: "Bahrain International Circuit",
-    fullName: "Bahrain Grand Prix",
-    country: "Bahrain",
-    countryCode: "BH",
-    city: "Sakhir",
-    coordinates: { lat: 26.0325, lng: 50.5106 },
-    raceDate: "2026-04-12",
-    raceTime: "14:00:00Z",
-    round: 4,
-    isSprint: false,
-    slug: "bahrain-gp",
-    cancelled: true,
-  },
-  jeddah: {
-    ...CIRCUIT_REFERENCE.jeddah,
-    id: "jeddah",
-    name: "Jeddah Corniche Circuit",
-    fullName: "Saudi Arabian Grand Prix",
-    country: "Saudi Arabia",
-    countryCode: "SA",
-    city: "Jeddah",
-    coordinates: { lat: 21.6319, lng: 39.1044 },
-    raceDate: "2026-04-19",
-    raceTime: "14:00:00Z",
-    round: 5,
-    isSprint: false,
-    slug: "saudi-arabian-gp",
-    cancelled: true,
-  },
-  miami: {
-    ...CIRCUIT_REFERENCE.miami,
-    id: "miami",
-    name: "Miami International Autodrome",
-    fullName: "Miami Grand Prix",
-    country: "United States",
-    countryCode: "US",
-    city: "Miami",
-    coordinates: { lat: 25.9581, lng: -80.2389 },
-    raceDate: "2026-05-03",
-    raceTime: "20:00:00Z",
-    qualifyingTime: "20:00:00Z",
-    sprintDate: "2026-05-02",
-    sprintTime: "16:00:00Z",
-    round: 6,
-    isSprint: true,
-    slug: "miami-gp",
-
-  },
-  montreal: {
-    ...CIRCUIT_REFERENCE.montreal,
-    id: "montreal",
-    name: "Circuit Gilles Villeneuve",
-    fullName: "Canadian Grand Prix",
-    country: "Canada",
-    countryCode: "CA",
-    city: "Montreal",
-    coordinates: { lat: 45.5017, lng: -73.5228 },
-    raceDate: "2026-05-24",
-    raceTime: "20:00:00Z",
-    qualifyingTime: "20:00:00Z",
-    sprintDate: "2026-05-23",
-    sprintTime: "16:00:00Z",
-    round: 7,
-    isSprint: true,
-    slug: "canadian-gp",
-
-  },
-  monaco: {
-    ...CIRCUIT_REFERENCE.monaco,
-    id: "monaco",
-    name: "Circuit de Monaco",
-    fullName: "Monaco Grand Prix",
-    country: "Monaco",
-    countryCode: "MC",
-    city: "Monte Carlo",
-    coordinates: { lat: 43.7347, lng: 7.4206 },
-    raceDate: "2026-06-07",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 8,
-    isSprint: false,
-    slug: "monaco-gp",
-
-  },
-  barcelona: {
-    ...CIRCUIT_REFERENCE.barcelona,
-    id: "barcelona",
-    name: "Circuit de Barcelona-Catalunya",
-    fullName: "Barcelona Grand Prix",
-    country: "Spain",
-    countryCode: "ES",
-    city: "Barcelona",
-    coordinates: { lat: 41.57, lng: 2.2611 },
-    raceDate: "2026-06-14",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 9,
-    isSprint: false,
-    slug: "spanish-gp",
-
-  },
-  spielberg: {
-    ...CIRCUIT_REFERENCE.spielberg,
-    id: "spielberg",
-    name: "Red Bull Ring",
-    fullName: "Austrian Grand Prix",
-    country: "Austria",
-    countryCode: "AT",
-    city: "Spielberg",
-    coordinates: { lat: 47.2197, lng: 14.7647 },
-    raceDate: "2026-06-28",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 10,
-    isSprint: false,
-    slug: "austrian-gp",
-
-  },
-  silverstone: {
-    ...CIRCUIT_REFERENCE.silverstone,
-    id: "silverstone",
-    name: "Silverstone Circuit",
-    fullName: "British Grand Prix",
-    country: "United Kingdom",
-    countryCode: "GB",
-    city: "Silverstone",
-    coordinates: { lat: 52.0786, lng: -1.0169 },
-    raceDate: "2026-07-05",
-    raceTime: "14:00:00Z",
-    qualifyingTime: "15:00:00Z",
-    sprintDate: "2026-07-04",
-    sprintTime: "11:00:00Z",
-    round: 11,
-    isSprint: true,
-    slug: "british-gp",
-
-  },
-  spa: {
-    ...CIRCUIT_REFERENCE.spa,
-    id: "spa",
-    name: "Circuit de Spa-Francorchamps",
-    fullName: "Belgian Grand Prix",
-    country: "Belgium",
-    countryCode: "BE",
-    city: "Stavelot",
-    coordinates: { lat: 50.4372, lng: 5.9714 },
-    raceDate: "2026-07-19",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 12,
-    isSprint: false,
-    slug: "belgian-gp",
-
-  },
-  budapest: {
-    ...CIRCUIT_REFERENCE.budapest,
-    id: "budapest",
-    name: "Hungaroring",
-    fullName: "Hungarian Grand Prix",
-    country: "Hungary",
-    countryCode: "HU",
-    city: "Budapest",
-    coordinates: { lat: 47.5789, lng: 19.2486 },
-    raceDate: "2026-07-26",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 13,
-    isSprint: false,
-    slug: "hungarian-gp",
-
-  },
-  zandvoort: {
-    ...CIRCUIT_REFERENCE.zandvoort,
-    id: "zandvoort",
-    name: "Circuit Zandvoort",
-    fullName: "Dutch Grand Prix",
-    country: "Netherlands",
-    countryCode: "NL",
-    city: "Zandvoort",
-    coordinates: { lat: 52.3888, lng: 4.5409 },
-    raceDate: "2026-08-23",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    sprintDate: "2026-08-22",
-    sprintTime: "10:00:00Z",
-    round: 14,
-    isSprint: true,
-    slug: "dutch-gp",
-
-  },
-  monza: {
-    ...CIRCUIT_REFERENCE.monza,
-    id: "monza",
-    name: "Autodromo Nazionale Monza",
-    fullName: "Italian Grand Prix",
-    country: "Italy",
-    countryCode: "IT",
-    city: "Monza",
-    coordinates: { lat: 45.6156, lng: 9.2811 },
-    raceDate: "2026-09-06",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 15,
-    isSprint: false,
-    slug: "italian-gp",
-
-  },
-  madrid: {
-    ...CIRCUIT_REFERENCE.madrid,
-    id: "madrid",
-    name: "Madring",
-    fullName: "Spanish Grand Prix",
-    country: "Spain",
-    countryCode: "ES",
-    city: "Madrid",
-    coordinates: { lat: 40.4168, lng: -3.7038 },
-    raceDate: "2026-09-13",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 16,
-    isSprint: false,
-    slug: "madrid-gp",
-
-  },
-  baku: {
-    ...CIRCUIT_REFERENCE.baku,
-    id: "baku",
-    name: "Baku City Circuit",
-    fullName: "Azerbaijan Grand Prix",
-    country: "Azerbaijan",
-    countryCode: "AZ",
-    city: "Baku",
-    coordinates: { lat: 40.3725, lng: 49.8533 },
-    raceDate: "2026-09-26",
-    raceTime: "11:00:00Z",
-    qualifyingTime: "12:00:00Z",
-    round: 17,
-    isSprint: false,
-    slug: "azerbaijan-gp",
-
-  },
-  sepang: {
-    ...CIRCUIT_REFERENCE.sepang,
-    id: "sepang",
-    name: "Sepang International Circuit",
-    fullName: "Bahrain Grand Prix in Malaysia",
-    country: "Malaysia",
-    countryCode: "MY",
-    city: "Kuala Lumpur",
-    coordinates: { lat: 2.76083, lng: 101.738 },
-    raceDate: "2026-10-04",
-    raceTime: "07:00:00Z",
-    qualifyingTime: "08:00:00Z",
-    round: 18,
-    isSprint: false,
-    slug: "bahrain-gp-malaysia",
-
-  },
-  singapore: {
-    ...CIRCUIT_REFERENCE.singapore,
-    id: "singapore",
-    name: "Marina Bay Street Circuit",
-    fullName: "Singapore Grand Prix",
-    country: "Singapore",
-    countryCode: "SG",
-    city: "Singapore",
-    coordinates: { lat: 1.2914, lng: 103.8636 },
-    raceDate: "2026-10-11",
-    raceTime: "12:00:00Z",
-    qualifyingTime: "13:00:00Z",
-    sprintDate: "2026-10-10",
-    sprintTime: "09:00:00Z",
-    round: 19,
-    isSprint: true,
-    slug: "singapore-gp",
-
-  },
-  austin: {
-    ...CIRCUIT_REFERENCE.austin,
-    id: "austin",
-    name: "Circuit of the Americas",
-    fullName: "United States Grand Prix",
-    country: "United States",
-    countryCode: "US",
-    city: "Austin",
-    coordinates: { lat: 30.1328, lng: -97.6411 },
-    raceDate: "2026-10-25",
-    raceTime: "20:00:00Z",
-    qualifyingTime: "21:00:00Z",
-    round: 20,
-    isSprint: false,
-    slug: "us-gp",
-
-  },
-  mexico_city: {
-    ...CIRCUIT_REFERENCE.mexico_city,
-    id: "mexico_city",
-    name: "Autodromo Hermanos Rodriguez",
-    fullName: "Mexico City Grand Prix",
-    country: "Mexico",
-    countryCode: "MX",
-    city: "Mexico City",
-    coordinates: { lat: 19.4042, lng: -99.0907 },
-    raceDate: "2026-11-01",
-    raceTime: "20:00:00Z",
-    qualifyingTime: "21:00:00Z",
-    round: 21,
-    isSprint: false,
-    slug: "mexico-city-gp",
-
-  },
-  interlagos: {
-    ...CIRCUIT_REFERENCE.interlagos,
-    id: "interlagos",
-    name: "Autodromo Jose Carlos Pace",
-    fullName: "Sao Paulo Grand Prix",
-    country: "Brazil",
-    countryCode: "BR",
-    city: "Sao Paulo",
-    coordinates: { lat: -23.7036, lng: -46.6997 },
-    raceDate: "2026-11-08",
-    raceTime: "17:00:00Z",
-    qualifyingTime: "18:00:00Z",
-    round: 22,
-    isSprint: false,
-    slug: "sao-paulo-gp",
-
-  },
-  las_vegas: {
-    ...CIRCUIT_REFERENCE.las_vegas,
-    id: "las_vegas",
-    name: "Las Vegas Strip Circuit",
-    fullName: "Las Vegas Grand Prix",
-    country: "United States",
-    countryCode: "US",
-    city: "Las Vegas",
-    coordinates: { lat: 36.1147, lng: -115.1728 },
-    raceDate: "2026-11-22",
-    raceTime: "04:00:00Z",
-    qualifyingTime: "04:00:00Z",
-    round: 23,
-    isSprint: false,
-    slug: "las-vegas-gp",
-
-  },
-  lusail: {
-    ...CIRCUIT_REFERENCE.lusail,
-    id: "lusail",
-    name: "Lusail International Circuit",
-    fullName: "Qatar Grand Prix",
-    country: "Qatar",
-    countryCode: "QA",
-    city: "Lusail",
-    coordinates: { lat: 25.49, lng: 51.4542 },
-    raceDate: "2026-11-29",
-    raceTime: "16:00:00Z",
-    qualifyingTime: "18:00:00Z",
-    round: 24,
-    isSprint: false,
-    slug: "qatar-gp",
-
-  },
-  yas_marina: {
-    ...CIRCUIT_REFERENCE.yas_marina,
-    id: "yas_marina",
-    name: "Yas Marina Circuit",
-    fullName: "Abu Dhabi Grand Prix",
-    country: "United Arab Emirates",
-    countryCode: "AE",
-    city: "Abu Dhabi",
-    coordinates: { lat: 24.4672, lng: 54.6031 },
-    raceDate: "2026-12-06",
-    raceTime: "13:00:00Z",
-    qualifyingTime: "14:00:00Z",
-    round: 25,
-    isSprint: false,
-    slug: "abu-dhabi-gp",
-
-  },
-} as const;
-
-// One refreshed timetable feeds every countdown, schedule and locking helper.
-// Identity, calendar dates and sprint format remain explicit reviewed metadata.
-for (const circuit of Object.values(CIRCUITS)) {
-  const schedule = SESSION_REFERENCE[circuit.raceDate as keyof typeof SESSION_REFERENCE];
-  if (!schedule || circuit.cancelled) continue;
-  circuit.raceTime = schedule.race.slice(11);
-  circuit.qualifyingTime = schedule.qualifying?.slice(11);
-  if ("sprint" in schedule) {
-    circuit.sprintDate = schedule.sprint.slice(0, 10);
-    circuit.sprintTime = schedule.sprint.slice(11);
-  }
+interface CalendarEntry {
+  venue: VenueId;
+  fullName: string;
+  slug: string;
+  raceDate: string;
+  isSprint?: true;
+  cancelled?: true;
+  /** Only a cancelled race needs one; the rest read the session timetable. */
+  raceTime?: string;
 }
 
-export const CIRCUIT_LIST: Circuit[] = Object.values(CIRCUITS).sort(
-  (a, b) => a.round - b.round
-);
+interface CircuitFacts {
+  length: number;
+  turns: number;
+  lapRecord: string;
+  lapRecordHolder: string;
+  lapRecordYear?: number;
+  trackImage: string;
+}
 
-export function getCircuitBySlug(slug: string): Circuit | undefined {
-  return CIRCUIT_LIST.find((circuit) => circuit.slug === slug);
+type Timetable = Record<string, { race: string; qualifying: string; sprint?: string } | undefined>;
+
+/** The announced 2027 calendar, in running order. Source: formula1.com/en/racing/2027 (24 December 2026). */
+const CALENDAR_2027: readonly CalendarEntry[] = [
+  { venue: "bahrain", fullName: "Bahrain Grand Prix", slug: "bahrain-gp", raceDate: "2027-03-14", isSprint: true },
+  { venue: "jeddah", fullName: "Saudi Arabian Grand Prix", slug: "saudi-arabian-gp", raceDate: "2027-03-21" },
+  { venue: "albert_park", fullName: "Australian Grand Prix", slug: "australian-gp", raceDate: "2027-04-04", isSprint: true },
+  { venue: "suzuka", fullName: "Japanese Grand Prix", slug: "japanese-gp", raceDate: "2027-04-11", isSprint: true },
+  { venue: "shanghai", fullName: "Chinese Grand Prix", slug: "chinese-gp", raceDate: "2027-04-18" },
+  { venue: "miami", fullName: "Miami Grand Prix", slug: "miami-gp", raceDate: "2027-05-02" },
+  { venue: "montreal", fullName: "Canadian Grand Prix", slug: "canadian-gp", raceDate: "2027-05-23", isSprint: true },
+  { venue: "monaco", fullName: "Monaco Grand Prix", slug: "monaco-gp", raceDate: "2027-06-06", isSprint: true },
+  { venue: "portimao", fullName: "Portuguese Grand Prix", slug: "portuguese-gp", raceDate: "2027-06-20" },
+  { venue: "silverstone", fullName: "British Grand Prix", slug: "british-gp", raceDate: "2027-07-04", isSprint: true },
+  { venue: "spielberg", fullName: "Austrian Grand Prix", slug: "austrian-gp", raceDate: "2027-07-11" },
+  { venue: "spa", fullName: "Belgian Grand Prix", slug: "belgian-gp", raceDate: "2027-07-25" },
+  { venue: "budapest", fullName: "Hungarian Grand Prix", slug: "hungarian-gp", raceDate: "2027-08-01" },
+  { venue: "monza", fullName: "Italian Grand Prix", slug: "italian-gp", raceDate: "2027-09-05", isSprint: true },
+  { venue: "madrid", fullName: "Spanish Grand Prix", slug: "madrid-gp", raceDate: "2027-09-12" },
+  { venue: "baku", fullName: "Azerbaijan Grand Prix", slug: "azerbaijan-gp", raceDate: "2027-09-26" },
+  { venue: "istanbul", fullName: "Turkish Grand Prix", slug: "turkish-gp", raceDate: "2027-10-03" },
+  { venue: "singapore", fullName: "Singapore Grand Prix", slug: "singapore-gp", raceDate: "2027-10-10" },
+  { venue: "austin", fullName: "United States Grand Prix", slug: "us-gp", raceDate: "2027-10-24" },
+  { venue: "mexico_city", fullName: "Mexico City Grand Prix", slug: "mexico-city-gp", raceDate: "2027-10-31" },
+  { venue: "interlagos", fullName: "Sao Paulo Grand Prix", slug: "sao-paulo-gp", raceDate: "2027-11-07", isSprint: true },
+  { venue: "las_vegas", fullName: "Las Vegas Grand Prix", slug: "las-vegas-gp", raceDate: "2027-11-21" },
+  { venue: "lusail", fullName: "Qatar Grand Prix", slug: "qatar-gp", raceDate: "2027-12-05", isSprint: true },
+  { venue: "yas_marina", fullName: "Abu Dhabi Grand Prix", slug: "abu-dhabi-gp", raceDate: "2027-12-12", isSprint: true },
+];
+
+/** The completed 2026 calendar. Cancelled slots keep their place so round numbers can be derived. */
+const CALENDAR_2026: readonly CalendarEntry[] = [
+  { venue: "albert_park", fullName: "Australian Grand Prix", slug: "australian-gp", raceDate: "2026-03-08" },
+  { venue: "shanghai", fullName: "Chinese Grand Prix", slug: "chinese-gp", raceDate: "2026-03-15", isSprint: true },
+  { venue: "suzuka", fullName: "Japanese Grand Prix", slug: "japanese-gp", raceDate: "2026-03-29" },
+  { venue: "bahrain", fullName: "Bahrain Grand Prix", slug: "bahrain-gp", raceDate: "2026-04-12", cancelled: true, raceTime: "14:00:00Z" },
+  { venue: "jeddah", fullName: "Saudi Arabian Grand Prix", slug: "saudi-arabian-gp", raceDate: "2026-04-19", cancelled: true, raceTime: "14:00:00Z" },
+  { venue: "miami", fullName: "Miami Grand Prix", slug: "miami-gp", raceDate: "2026-05-03", isSprint: true },
+  { venue: "montreal", fullName: "Canadian Grand Prix", slug: "canadian-gp", raceDate: "2026-05-24", isSprint: true },
+  { venue: "monaco", fullName: "Monaco Grand Prix", slug: "monaco-gp", raceDate: "2026-06-07" },
+  { venue: "barcelona", fullName: "Barcelona Grand Prix", slug: "spanish-gp", raceDate: "2026-06-14" },
+  { venue: "spielberg", fullName: "Austrian Grand Prix", slug: "austrian-gp", raceDate: "2026-06-28" },
+  { venue: "silverstone", fullName: "British Grand Prix", slug: "british-gp", raceDate: "2026-07-05", isSprint: true },
+  { venue: "spa", fullName: "Belgian Grand Prix", slug: "belgian-gp", raceDate: "2026-07-19" },
+  { venue: "budapest", fullName: "Hungarian Grand Prix", slug: "hungarian-gp", raceDate: "2026-07-26" },
+  { venue: "zandvoort", fullName: "Dutch Grand Prix", slug: "dutch-gp", raceDate: "2026-08-23", isSprint: true },
+  { venue: "monza", fullName: "Italian Grand Prix", slug: "italian-gp", raceDate: "2026-09-06" },
+  { venue: "madrid", fullName: "Spanish Grand Prix", slug: "madrid-gp", raceDate: "2026-09-13" },
+  { venue: "baku", fullName: "Azerbaijan Grand Prix", slug: "azerbaijan-gp", raceDate: "2026-09-26" },
+  { venue: "sepang", fullName: "Bahrain Grand Prix in Malaysia", slug: "bahrain-gp-malaysia", raceDate: "2026-10-04" },
+  { venue: "singapore", fullName: "Singapore Grand Prix", slug: "singapore-gp", raceDate: "2026-10-11", isSprint: true },
+  { venue: "austin", fullName: "United States Grand Prix", slug: "us-gp", raceDate: "2026-10-25" },
+  { venue: "mexico_city", fullName: "Mexico City Grand Prix", slug: "mexico-city-gp", raceDate: "2026-11-01" },
+  { venue: "interlagos", fullName: "Sao Paulo Grand Prix", slug: "sao-paulo-gp", raceDate: "2026-11-08" },
+  { venue: "las_vegas", fullName: "Las Vegas Grand Prix", slug: "las-vegas-gp", raceDate: "2026-11-22" },
+  { venue: "lusail", fullName: "Qatar Grand Prix", slug: "qatar-gp", raceDate: "2026-11-29" },
+  { venue: "yas_marina", fullName: "Abu Dhabi Grand Prix", slug: "abu-dhabi-gp", raceDate: "2026-12-06" },
+];
+
+/** Identity, dates and format are reviewed here; every start time comes from the one timetable file. */
+function buildCalendar(
+  season: Season,
+  calendar: readonly CalendarEntry[],
+  facts: Partial<Record<VenueId, CircuitFacts>>,
+  timetable: Timetable,
+): Circuit[] {
+  return calendar.map((entry, index) => {
+    const circuitFacts = facts[entry.venue];
+    const sessions = timetable[entry.raceDate];
+    const raceTime = sessions?.race.slice(11) ?? entry.raceTime;
+    if (!circuitFacts || !raceTime) throw new Error(`Incomplete ${season} calendar entry: ${entry.slug}`);
+    return {
+      ...VENUES[entry.venue],
+      length: circuitFacts.length,
+      turns: circuitFacts.turns,
+      lapRecord: circuitFacts.lapRecord,
+      lapRecordHolder: circuitFacts.lapRecordHolder,
+      lapRecordYear: circuitFacts.lapRecordYear,
+      trackImage: circuitFacts.trackImage,
+      id: entry.venue,
+      season,
+      fullName: entry.fullName,
+      slug: entry.slug,
+      raceDate: entry.raceDate,
+      raceTime,
+      qualifyingTime: sessions?.qualifying.slice(11),
+      sprintDate: sessions?.sprint?.slice(0, 10),
+      sprintTime: sessions?.sprint?.slice(11),
+      round: index + 1,
+      isSprint: entry.isSprint ?? false,
+      cancelled: entry.cancelled,
+    };
+  });
+}
+
+const CALENDARS: Record<Season, Circuit[]> = {
+  2027: buildCalendar(2027, CALENDAR_2027, CURRENT_CIRCUITS, CURRENT_SESSIONS),
+  2026: buildCalendar(2026, CALENDAR_2026, ARCHIVE_CIRCUITS, ARCHIVE_SESSIONS),
+};
+
+export function getCircuits(season: Season): Circuit[] {
+  return CALENDARS[season];
+}
+
+/** The current season's calendar. Archive pages ask getCircuits for their own year. */
+export const CIRCUIT_LIST: Circuit[] = getCircuits(CURRENT_SEASON);
+
+export function getCircuitBySlug(slug: string, season: Season = CURRENT_SEASON): Circuit | undefined {
+  return getCircuits(season).find((circuit) => circuit.slug === slug);
+}
+
+/** Race date is the join key across seasons, so any date finds its own year's event. */
+export function getCircuitByRaceDate(raceDate: string): Circuit | undefined {
+  const season = seasonOf(raceDate);
+  return season && getCircuits(season).find((circuit) => circuit.raceDate === raceDate);
 }
 
 /**
  * Official round number, as formula1.com and the external APIs (Jolpica/Ergast)
  * number it. Cancelled races are removed from the official calendar entirely,
  * so rounds shift down by the number of cancelled slots before this one — e.g.
- * with Bahrain (slot 4) and Saudi Arabia (slot 5) cancelled, Miami (slot 6) is
+ * in 2026, with Bahrain (slot 4) and Saudi Arabia (slot 5) cancelled, Miami (slot 6) is
  * round 4.
  */
 export function getApiRound(circuit: Circuit): number {
-  const cancelledBefore = CIRCUIT_LIST.filter(
+  const cancelledBefore = getCircuits(circuit.season).filter(
     (c) => c.cancelled && c.round < circuit.round
   ).length;
   return circuit.round - cancelledBefore;
@@ -520,8 +204,12 @@ export function formatRound(circuit: Circuit): string {
   return round === undefined ? "—" : String(round).padStart(2, "0");
 }
 
-/** How many rounds the official 2026 calendar has (cancelled races excluded). */
-export const ROUND_COUNT = CIRCUIT_LIST.filter((c) => !c.cancelled).length;
+/** How many rounds a season's official calendar has (cancelled races excluded). */
+export function getRoundCount(season: Season): number {
+  return getCircuits(season).filter((c) => !c.cancelled).length;
+}
+
+export const ROUND_COUNT = getRoundCount(CURRENT_SEASON);
 
 export function getNextRace(currentDate: Date = new Date()): Circuit | undefined {
   const dateStr = currentDate.toISOString().split("T")[0];

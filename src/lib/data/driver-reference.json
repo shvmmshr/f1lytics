@@ -3,7 +3,7 @@
     "number": 3
   },
   "norris": {
-    "number": 1
+    "number": 4
   },
   "leclerc": {
     "number": 16
@@ -44,9 +44,6 @@
   "lindblad": {
     "number": 41
   },
-  "ocon": {
-    "number": 31
-  },
   "bearman": {
     "number": 87
   },
@@ -66,6 +63,6 @@
     "number": 11
   },
   "camara": {
-    "number": 51
+    "number": 50
   }
 }

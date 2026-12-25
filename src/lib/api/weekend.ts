@@ -25,6 +25,7 @@ export interface StartingGrid {
 
 /** The most recently finished Grand Prix, for the homepage LAST RACE card. */
 export interface RecentRace {
+  raceDate: string;
   slug: string;
   name: string;
   round: number;
@@ -143,7 +144,7 @@ export async function getStartingGrid(circuit: Circuit): Promise<StartingGrid | 
   }
 
   try {
-    const quali = await getQualifyingResults(circuit.raceDate.slice(0, 4), String(getApiRound(circuit)));
+    const quali = await getQualifyingResults(String(circuit.season), String(getApiRound(circuit)));
     const race = quali[0] ?? null;
     if (!race || race.date !== circuit.raceDate) return null;
     const rows = [...(race.QualifyingResults ?? [])]
@@ -180,7 +181,7 @@ export async function getRecentRace(): Promise<RecentRace | null> {
   if (!recent) return null;
 
   try {
-    const results = await getRaceResults("2026", String(getApiRound(recent)));
+    const results = await getRaceResults(String(recent.season), String(getApiRound(recent)));
     const race = results[0] ?? null;
     if (race && race.date === recent.raceDate && (race.Results?.length ?? 0) > 0) {
       const podium = [...(race.Results ?? [])]
@@ -194,7 +195,7 @@ export async function getRecentRace(): Promise<RecentRace | null> {
           teamColor: teamColorFromName(r.Constructor.name),
           time: `${Number.parseFloat(r.points).toFixed(0)} PTS`,
         }));
-      return { slug: recent.slug, name: recent.name, round: getApiRound(recent), podium };
+      return { raceDate: recent.raceDate, slug: recent.slug, name: recent.name, round: getApiRound(recent), podium };
     }
   } catch (err) {
     console.warn("[f1lytics] recent race Jolpica fetch failed:", err);
@@ -204,6 +205,7 @@ export async function getRecentRace(): Promise<RecentRace | null> {
     const podium = (await openF1Classification(recent, "Race")).slice(0, 3);
     if (podium.length === 0) return null;
     return {
+      raceDate: recent.raceDate,
       slug: recent.slug,
       name: recent.name,
       round: getApiRound(recent),

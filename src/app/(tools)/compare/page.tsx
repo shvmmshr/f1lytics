@@ -1,4 +1,8 @@
 import { PageHeader } from "@/components/shared/page-header";
+import { getStatsSeason } from "@/lib/season-state";
+import { SeasonNotice } from "@/components/shared/season-notice";
+import { CURRENT_SEASON } from "@/lib/season";
+import { nowMs } from "@/lib/clock";
 import { Suspense } from "react";
 import { getDriverStandings, getConstructorStandings, getRaceResults, getAllQualifyingResults, getAllSprintResults } from "@/lib/api/jolpica";
 import { buildComparisonStats } from "@/lib/analytics/comparison";
@@ -20,6 +24,7 @@ export const metadata = createPageMetadata({
 export const revalidate = 300;
 
 export default async function ComparePage() {
+  const shown = getStatsSeason(CURRENT_SEASON, nowMs());
   const failed: string[] = [];
   const fallback = (label: string) => (error: unknown) => {
     console.warn(`[f1lytics] compare ${label} unavailable:`, error);
@@ -27,11 +32,11 @@ export default async function ComparePage() {
     return [];
   };
   const [drivers, teams, races, qualifying, sprints] = await Promise.all([
-    getDriverStandings("2026").catch(fallback("driver standings")),
-    getConstructorStandings("2026").catch(fallback("constructor standings")),
-    getRaceResults("2026").catch(fallback("race results")),
-    getAllQualifyingResults("2026").catch(fallback("qualifying")),
-    getAllSprintResults("2026").catch(fallback("sprint results")),
+    getDriverStandings(String(shown)).catch(fallback("driver standings")),
+    getConstructorStandings(String(shown)).catch(fallback("constructor standings")),
+    getRaceResults(String(shown)).catch(fallback("race results")),
+    getAllQualifyingResults(String(shown)).catch(fallback("qualifying")),
+    getAllSprintResults(String(shown)).catch(fallback("sprint results")),
   ]);
   const { driverStats, constructorStats } = buildComparisonStats(drivers, teams, races, qualifying, sprints);
 
@@ -39,8 +44,9 @@ export default async function ComparePage() {
     <PageTransition>
       <div style={{ background: F1.bg, color: F1.fg, position: "relative" }}>
         <BroadcastGrid color={F1.line} size={64} opacity={0.18} />
-        <PageHeader eyebrow="SECTION 07" meta="HEAD-TO-HEAD · DRIVERS · CONSTRUCTORS" title="COMPARE" description="Compare drivers and teams across points, qualifying and race results." />
+        <PageHeader title="Compare" description={`Put two drivers or two teams side by side on ${shown} points, qualifying and race results.`} />
         <div style={{ padding: "32px clamp(16px, 4vw, 32px)" }}>
+          <SeasonNotice season={CURRENT_SEASON} shown={shown} className="mb-6" />
           {(failed.length > 0 || !drivers.length || !teams.length) && <DataNotice unavailable>Some statistics are unavailable{failed.length ? ` (${failed.join(", ")})` : ""}. Try again shortly.</DataNotice>}
           <Suspense fallback={<p className="min-h-96 text-text-secondary">Loading driver and team comparisons…</p>}><CompareTool driverStats={driverStats} constructorStats={constructorStats} /></Suspense>
           <details className="mt-8 border-t border-line pt-2">

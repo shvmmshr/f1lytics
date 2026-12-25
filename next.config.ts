@@ -7,6 +7,8 @@ const lockInEnabled = Boolean(
 );
 
 const nextConfig: NextConfig = {
+  // Two seasons of race pages share rate-limited feeds during a build; a slow retry must not fail the deploy.
+  staticPageGenerationTimeout: 180,
   // Public timing feeds are rate-limited. Avoid a cold build issuing dozens
   // of page fetches together; this affects prerendering, not request serving.
   experimental: {
@@ -33,7 +35,17 @@ const nextConfig: NextConfig = {
   },
 
   async redirects() {
-    return [{ source: "/index", destination: "/", permanent: true }];
+    // Pages that left the current season keep their old links working. Temporary:
+    // a venue or driver can come back in a later season.
+    const only2026 = [
+      ...["spanish-gp", "dutch-gp", "bahrain-gp-malaysia"].flatMap((slug) => [`/races/${slug}`, `/circuits/${slug}`]),
+      "/drivers/esteban-ocon",
+    ];
+    return [
+      { source: "/index", destination: "/", permanent: true },
+      { source: "/2027", destination: "/", permanent: false },
+      ...only2026.map((source) => ({ source, destination: `/2026${source}`, permanent: false })),
+    ];
   },
 
   async headers() {

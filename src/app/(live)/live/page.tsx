@@ -45,7 +45,7 @@ export default async function LivePage({ searchParams }: LivePageProps) {
           <p><strong className="text-text-primary">Gap and interval.</strong> Gap measures the distance in time to the leader. Interval measures the distance to the car ahead. A lapped car may have a lap gap instead of a time.</p>
           <p><strong className="text-text-primary">Live and review.</strong> Live timing follows incoming session updates. Race review shows the recorded session data, rather than a second-by-second playback or video broadcast.</p>
           <p><strong className="text-text-primary">Classification.</strong> RET means a reported retirement; DNF, DNS and DSQ come from session results. Missing laps alone never mark a car retired.</p>
-          <p><strong className="text-text-primary">2026 systems.</strong> Active Aero and Overtake Mode replace DRS. Their states are unavailable in this feed.</p>
+          <p><strong className="text-text-primary">Since 2026.</strong> Active Aero and Overtake Mode replace DRS. Their states are unavailable in this feed.</p>
           <p><strong className="text-text-primary">Missing data.</strong> Telemetry may be unavailable even when timing positions are present. A locked feed means details are unavailable; it does not mean the session was cancelled.</p>
         </div>
         <a href="/about#methodology" className="mt-4 inline-block underline underline-offset-4">Read the data methodology</a>

@@ -1,15 +1,15 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CIRCUIT_LIST, CIRCUITS } from "@/lib/constants/circuits";
-import { CIRCUIT_FACTS } from "./facts";
+import { getCircuitBySlug, getCircuits } from "@/lib/constants/circuits";
+import { SEASONS } from "@/lib/season";
+import { getCircuitFacts } from "./facts";
 import { CIRCUIT_GUIDES } from "./guides";
 
 describe("circuit reference integrity", () => {
-  it.each(CIRCUIT_LIST)("provides a sourced guide and valid local map for $name", circuit => {
-    const id = circuit.id as keyof typeof CIRCUIT_FACTS;
-    const facts = CIRCUIT_FACTS[id];
-    const guide = CIRCUIT_GUIDES[id];
+  it.each(SEASONS.flatMap(getCircuits))("provides a sourced guide and valid local map for $season $name", circuit => {
+    const facts = getCircuitFacts(circuit);
+    const guide = CIRCUIT_GUIDES[circuit.id];
     expect(facts).toBeDefined();
     expect(guide.sections).toHaveLength(3);
     expect(facts.firstGrandPrix).toBeGreaterThanOrEqual(1950);
@@ -23,12 +23,12 @@ describe("circuit reference integrity", () => {
       expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
       expect(bytes.toString("ascii", 8, 12)).toBe("WEBP");
       expect(bytes.byteLength).toBeLessThan(300000);
-      expect(facts.mapYear).toBe(2026);
+      expect([2026, circuit.season]).toContain(facts.mapYear);
     }
   });
   it("uses the revised Madrid and Barcelona layouts", () => {
-    expect(CIRCUITS.madrid.length).toBe(5.414);
-    expect(CIRCUITS.madrid.turns).toBe(22);
-    expect(CIRCUITS.barcelona.turns).toBe(14);
+    expect(getCircuitBySlug("madrid-gp")?.length).toBe(5.414);
+    expect(getCircuitBySlug("madrid-gp")?.turns).toBe(22);
+    expect(getCircuitBySlug("spanish-gp", 2026)?.turns).toBe(14);
   });
 });

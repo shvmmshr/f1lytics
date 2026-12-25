@@ -57,7 +57,8 @@ export interface FastestLap {
   Time: {
     time: string;
   };
-  AverageSpeed: {
+  /** Absent on some classifications. */
+  AverageSpeed?: {
     units: string;
     speed: string;
   };

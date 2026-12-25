@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shareId } = await params;
   const share = env.lockInEnabled ? await getShare(shareId).catch(() => null) : null;
   const round = share ? getRoundByDate(share.raceDate) : undefined;
-  const title = share && round ? `${share.displayName} called the 2026 ${round.fullName}` : "Lock In card";
+  const title = share && round ? `${share.displayName} called the ${round.season} ${round.fullName}` : "Lock In card";
   return createPageMetadata({
     title,
     description: share?.score ? `${share.score.points} points on Lock In. Make your own calls before the next race.` : "Pole, podium, fastest lap and the margin, locked in before qualifying.",
