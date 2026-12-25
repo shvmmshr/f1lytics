@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ResultItem } from "@/lib/api/types";
 import { getTeams } from "@/lib/constants";
-import { mapConstructorToTeamId, teamColorForName } from "@/lib/constructor-map";
+import { constructorLabel, mapConstructorToTeamId, teamColorForName } from "@/lib/constructor-map";
 import { driverProfileHref } from "@/lib/driver-map";
 import { seasonPath, type Season } from "@/lib/season";
 import { placeLabel, placesGained, pointsLabel, timeLabel } from "./race-summary";
@@ -18,7 +18,7 @@ function DriverName({ driver, season }: { driver: ResultItem["Driver"]; season: 
 function TeamName({ constructor, season }: { constructor: ResultItem["Constructor"]; season: Season }) {
   const id = mapConstructorToTeamId(constructor.constructorId ?? "", constructor.name);
   const team = id ? getTeams(season)[id] : undefined;
-  return team ? <Link href={seasonPath(season, `/teams/${team.slug}`)}>{constructor.name}</Link> : <>{constructor.name}</>;
+  return team ? <Link href={seasonPath(season, `/teams/${team.slug}`)}>{team.name}</Link> : <>{constructor.name}</>;
 }
 
 function startLabel(grid: string): string {
@@ -57,7 +57,7 @@ export function ResultsTable({ caption, results, season }: { caption: string; re
               <td className={styles.pos} style={teamPaint(result.Constructor.name)} data-out={place !== result.position}>{place}</td>
               <td className={styles.name}>
                 <DriverName driver={result.Driver} season={season} />
-                <span className={styles.sub}>{result.Constructor.name}</span>
+                <span className={styles.sub}>{constructorLabel(result.Constructor, season)}</span>
               </td>
               <td className={`${styles.wide} ${styles.team}`}><TeamName constructor={result.Constructor} season={season} /></td>
               <td className={`${styles.wide} ${styles.num} text-text-secondary`}>{startLabel(result.grid)}</td>

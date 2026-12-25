@@ -19,7 +19,7 @@ import {
 } from "@/lib/api/jolpica";
 import { getStartingGrid, getRecentRace, type RecentRace } from "@/lib/api/weekend";
 import { DRIVER_LIST, TEAMS, getNextEvent, getApiRound } from "@/lib/constants";
-import { mapConstructorToTeamId } from "@/lib/constructor-map";
+import { constructorLabel, mapConstructorToTeamId } from "@/lib/constructor-map";
 import type { WeekendInfo } from "@/components/home/hero";
 import { createPageMetadata, ROOT_TITLE } from "@/lib/seo/metadata";
 import { env } from "@/lib/env";
@@ -73,7 +73,7 @@ export default async function Home() {
     if (constructors.length > 0) {
       constructorStandings = constructors.slice(0, 5).map((c) => ({
         position: Number(c.position),
-        name: c.Constructor.name,
+        name: constructorLabel(c.Constructor, shown),
         teamId:
           mapConstructorToTeamId(c.Constructor.constructorId, c.Constructor.name) ??
           c.Constructor.constructorId,

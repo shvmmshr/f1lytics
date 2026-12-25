@@ -19,8 +19,7 @@ export default async function GaragePage({ searchParams }: { searchParams: Promi
   return (
     <div className="bg-bg-primary text-text-primary">
       <header className="border-b border-line px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-text-muted"><span className="text-signal-red">The Garage</span><span>Collection 01 / Championship icons</span></div>
-        <h1 className="mt-4 font-display text-[clamp(44px,7vw,88px)] uppercase leading-[0.95] tracking-tight">Machines that made <span className="text-signal-red">history.</span></h1>
+        <h1 className="font-display text-[clamp(44px,7vw,88px)] uppercase leading-[0.95] tracking-tight">Machines that made history</h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-text-secondary sm:text-base">{GARAGE_LEGENDS.length} legendary cars. {new Set(GARAGE_LEGENDS.map((entry) => entry.driver)).size} world champions. Get closer to the machines behind the moments.</p>
       </header>
       <Garage initialCarId={selected.id} />

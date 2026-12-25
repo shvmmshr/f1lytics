@@ -5,7 +5,7 @@ import { CircuitOutline } from "@/components/shared/circuit-outline";
 import { getCircuits, getRoundCount, getRoundNumber } from "@/lib/constants";
 import { getRaceResults } from "@/lib/api/jolpica";
 import { PageTransition } from "@/components/layout/page-transition";
-import { teamColorForName } from "@/lib/constructor-map";
+import { constructorLabel, teamColorForName } from "@/lib/constructor-map";
 import styles from "./races.module.css";
 import { JsonLd } from "@/components/shared/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -75,7 +75,7 @@ export async function RacesView({ season }: { season: Season }) {
               <span className={styles.result}>
                 {winner ? (
                   <span className={styles.winner} style={{ "--team": teamColorForName(winner.Constructor.name, "#84848F") } as React.CSSProperties}>
-                    <b>{winner.Driver.familyName}</b>{winner.Constructor.name}
+                    <b>{winner.Driver.familyName}</b>{constructorLabel(winner.Constructor, season)}
                   </span>
                 ) : !circuit.cancelled && circuit.raceDate < today ? "Result not in yet" : circuit.city}
               </span>

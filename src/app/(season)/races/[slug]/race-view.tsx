@@ -20,7 +20,7 @@ import { CIRCUIT_GUIDES } from "@/lib/circuits/guides";
 import { matchingCircuitRace } from "@/lib/circuits/weekend";
 import { getApiRound, getCircuitBySlug, getCircuits, getDrivers, getRoundNumber, getTeams, type Circuit } from "@/lib/constants";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
-import { mapConstructorToTeamId, teamColorForName } from "@/lib/constructor-map";
+import { constructorLabel, mapConstructorToTeamId, teamColorForName } from "@/lib/constructor-map";
 import { driverProfileHref, jolpicaDriverCode } from "@/lib/driver-map";
 import { ARCHIVE_SEASON, CURRENT_SEASON, seasonPath, type Season } from "@/lib/season";
 import { createPageMetadata, type RaceSeoState } from "@/lib/seo/metadata";
@@ -257,7 +257,7 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
           {lastPodium.length === 3 && (
             <div className="mt-10">
               <h3 className="font-display text-2xl font-bold">Last time here</h3>
-              <p className="mt-2 max-w-[58ch] leading-relaxed text-text-secondary">{lastPodium[0].Driver.givenName} {lastPodium[0].Driver.familyName} won in {ARCHIVE_SEASON} for {lastPodium[0].Constructor.name}. {lastPodium[1].Driver.familyName} was second and {lastPodium[2].Driver.familyName} third.</p>
+              <p className="mt-2 max-w-[58ch] leading-relaxed text-text-secondary">{lastPodium[0].Driver.givenName} {lastPodium[0].Driver.familyName} won in {ARCHIVE_SEASON} for {constructorLabel(lastPodium[0].Constructor, ARCHIVE_SEASON)}. {lastPodium[1].Driver.familyName} was second and {lastPodium[2].Driver.familyName} third.</p>
             </div>
           )}
           {lastEdition && <p className="mt-2"><Link href={seasonPath(ARCHIVE_SEASON, `/races/${lastEdition.slug}`)} className={TEXT_LINK}>Full {ARCHIVE_SEASON} result</Link></p>}

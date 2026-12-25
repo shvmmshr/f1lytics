@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ResultItem } from "@/lib/api/types";
-import { teamColorForName } from "@/lib/constructor-map";
+import { constructorLabel, teamColorForName } from "@/lib/constructor-map";
 import { driverProfileHref, getDriverFromJolpica } from "@/lib/driver-map";
 import { positionSuffix } from "@/lib/utils";
 import type { Season } from "@/lib/season";
@@ -35,7 +35,7 @@ export function Podium({ results, season }: { results: readonly ResultItem[]; se
               <div className={styles.step} style={teamPaint(result.Constructor.name)}>
                 <span className={styles.place}>{result.position}</span>
                 <span className={styles.driver}>{href ? <Link href={href}>{result.Driver.familyName}</Link> : result.Driver.familyName}</span>
-                <span className={styles.podiumDetail}>{result.Constructor.name}</span>
+                <span className={styles.podiumDetail}>{constructorLabel(result.Constructor, season)}</span>
               </div>
             </li>
           );

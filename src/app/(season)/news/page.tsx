@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { NewsStories } from "@/components/news/news-stories";
 import { fetchAllNews, scoreImportance, type NewsItem } from "@/lib/api/news";
 import { PageTransition } from "@/components/layout/page-transition";
-import { F1, Mono, Grid as BroadcastGrid } from "@/components/shared/broadcast";
+import { F1, Grid as BroadcastGrid } from "@/components/shared/broadcast";
 import { NewsImage } from "@/components/shared/news-image";
 import { JsonLd } from "@/components/shared/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -28,17 +28,11 @@ function timeAgo(iso: string): string {
 
 function SourceLine({ item }: { item: NewsItem }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <Mono style={{ fontSize: 11, color: F1.red, letterSpacing: "0.2em" }}>
-        {item.source.toUpperCase()}
-      </Mono>
-      <Mono style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.14em" }}>
-        · {timeAgo(item.publishedAt)}
-      </Mono>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="font-medium text-text-primary">{item.source}</span>
+      <span className="text-text-secondary">{timeAgo(item.publishedAt)}</span>
       {(item.corroboration ?? 0) > 0 && (
-        <Mono style={{ fontSize: 11, color: F1.amber, letterSpacing: "0.14em" }}>
-          · {(item.corroboration ?? 0) + 1} SOURCES
-        </Mono>
+        <span className="text-signal-amber">{(item.corroboration ?? 0) + 1} sources</span>
       )}
     </div>
   );
@@ -84,9 +78,7 @@ export default async function NewsPage() {
 
         {items.length === 0 ? (
           <div className="relative" style={{ padding: "32px clamp(16px, 4vw, 32px)" }}>
-            <Mono style={{ fontSize: 12, color: F1.fg3, letterSpacing: "0.18em" }}>
-              The news feeds are not responding. Try again in a few minutes.
-            </Mono>
+            <p className="text-text-secondary">The news feeds are not responding. Try again in a few minutes.</p>
           </div>
         ) : (
           <>
@@ -96,22 +88,7 @@ export default async function NewsPage() {
                 className="relative"
                 style={{ padding: "32px clamp(16px, 4vw, 32px) 40px", borderBottom: `1px solid ${F1.line}` }}
               >
-                <div className="flex flex-wrap items-center gap-3.5" style={{ marginBottom: 20 }}>
-                  <Mono as="h2"
-                    style={{
-                      color: F1.red,
-                      fontSize: 11,
-                      letterSpacing: "0.24em",
-                      fontWeight: 700,
-                    }}
-                  >
-                    TOP STORIES
-                  </Mono>
-                  <span style={{ width: 40, height: 1, background: F1.line }} />
-                  <Mono style={{ color: F1.fg3, fontSize: 10, letterSpacing: "0.16em" }}>
-                    BIG DECISIONS · MULTI-SOURCE HEADLINES
-                  </Mono>
-                </div>
+                <h2 className="mb-5 font-display text-4xl font-bold">Top stories</h2>
 
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
                   {/* Featured story */}
@@ -193,17 +170,6 @@ export default async function NewsPage() {
                           flex: 1,
                         }}
                       >
-                        <Mono
-                          style={{
-                            fontSize: 18,
-                            color: F1.fg4,
-                            fontWeight: 700,
-                            lineHeight: 1,
-                            paddingTop: 2,
-                          }}
-                        >
-                          {String(i + 2).padStart(2, "0")}
-                        </Mono>
                         <div className="min-w-0">
                           <SourceLine item={item} />
                           <div
@@ -228,22 +194,8 @@ export default async function NewsPage() {
 
             {/* ALL STORIES — chronological, breathing room */}
             <div className="relative" style={{ padding: "32px clamp(16px, 4vw, 32px)" }}>
-              <div className="flex flex-wrap items-center gap-3.5" style={{ marginBottom: 20 }}>
-                <Mono as="h2"
-                  style={{
-                    color: F1.fg2,
-                    fontSize: 11,
-                    letterSpacing: "0.24em",
-                    fontWeight: 700,
-                  }}
-                >
-                  ALL STORIES
-                </Mono>
-                <span style={{ width: 40, height: 1, background: F1.line }} />
-                <Mono style={{ color: F1.fg3, fontSize: 10, letterSpacing: "0.16em" }}>
-                  BBC SPORT · MOTORSPORT.COM · AUTOSPORT · THE RACE · PLANETF1
-                </Mono>
-              </div>
+              <h2 className="mb-1 font-display text-4xl font-bold">All stories</h2>
+              <p className="mb-5 text-sm text-text-secondary">From BBC Sport, Motorsport.com, Autosport, The Race and PlanetF1, newest first.</p>
               <NewsStories items={rest.map((item) => ({ title: item.title, url: item.url, imageUrl: item.imageUrl, source: item.source, timeLabel: timeAgo(item.publishedAt), corroboration: item.corroboration ?? 0 }))} />
             </div>
           </>

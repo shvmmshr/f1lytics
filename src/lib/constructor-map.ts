@@ -1,4 +1,5 @@
-import { TEAMS, TEAM_LIST } from "@/lib/constants";
+import { getTeams, TEAMS, TEAM_LIST } from "@/lib/constants";
+import type { Season } from "@/lib/season";
 
 /**
  * Maps Jolpica/Ergast `constructorId` values to f1lytics internal team IDs.
@@ -75,4 +76,10 @@ export function mapConstructorToTeamId(
 export function teamColorForName(name: string | null | undefined, fallback = "#84848F"): string {
   const id = mapConstructorToTeamId("", name);
   return (id && TEAMS[id]?.color) || fallback;
+}
+
+/** The name this site uses for a constructor: results say "RB F1 Team", every page says "Racing Bulls". */
+export function constructorLabel(constructor: { constructorId?: string; name: string }, season: Season): string {
+  const id = mapConstructorToTeamId(constructor.constructorId ?? "", constructor.name);
+  return (id && getTeams(season)[id]?.name) || constructor.name;
 }
