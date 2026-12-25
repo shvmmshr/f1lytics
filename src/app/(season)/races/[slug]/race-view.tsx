@@ -167,10 +167,11 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
     }
 
     try {
+      // A finished season's session list never changes; a daily lookup keeps one refused call from blanking the charts for an hour.
       const sessions = (await getSessions({
         year: season,
         session_name: "Race",
-      })) as OpenF1SessionCandidate[];
+      }, false, season === CURRENT_SEASON ? 3600 : 86400)) as OpenF1SessionCandidate[];
 
       // Closest race session by date — but only trust it if it falls within
       // the race weekend (±4 days), so a missing session can never silently
@@ -342,7 +343,7 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
         <>
           <section id="tyre-strategy" className={styles.section} aria-labelledby="strategy-heading">
             <h2 id="strategy-heading" className={styles.heading}>Tyre strategy</h2>
-            <p className="mb-8 mt-3 max-w-[58ch] text-text-secondary">{stints.length > 0 ? "Drivers in finishing order. Each block is one set of tyres, with the number of laps it was used for." : "Tyre data is not available for this race at the moment."}</p>
+            <p className="mb-8 mt-3 max-w-[58ch] text-text-secondary">{stints.length > 0 ? `${results.length > 0 ? "Drivers in finishing order. " : ""}Each block is one set of tyres, with the number of laps it was used for.` : "Tyre data is not available for this race at the moment."}</p>
             {stints.length > 0 && <TireStrategyViz stints={stints} drivers={chartDrivers} />}
           </section>
           <section id="lap-times" className={styles.section} aria-labelledby="laps-heading">

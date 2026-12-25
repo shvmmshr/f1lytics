@@ -80,8 +80,8 @@ const tasks = [
     changed("circuits", circuit.id, candidate);
     if (circuit.mapYear === manifest.season) {
       const url = trustedCircuitImage(html, manifest.season);
-      if (!url && beforeOpener) { warnings.push(`${circuit.id}: the ${manifest.season} map is not published; kept the saved one`); return; }
-      if (!url) throw Error("Current-season map missing");
+      // A missing picture must not stop the run: the same run carries timetable corrections.
+      if (!url) { warnings.push(`${circuit.id}: the ${manifest.season} map is not published; kept the saved one`); return; }
       const bytes = await download(url, true);
       if (bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WEBP") throw Error("Expected an original WebP map");
       const target = join(root, "public", candidate.trackImage);

@@ -156,7 +156,8 @@ export function Hero({ driverStandings, constructorStandings, weekend, recentRac
       <div className={styles.desk}>
         <div className={styles.deskCards}>
           {recentRace && recentRace.podium.length > 0 && <LastRaceCard race={recentRace} />}
-          {nextRace && <NextRaceCard race={nextRace} weekend={weekend} liveSession={liveSession} target={targetTime} lockInOpen={lockInOpen} />}
+          {/* The clock can move to the next race before the server's weekend data does. */}
+          {nextRace && <NextRaceCard race={nextRace} weekend={weekend?.raceSlug === nextRace.slug ? weekend : null} liveSession={liveSession} target={targetTime} lockInOpen={lockInOpen} />}
           <StandingsCard drivers={driverStandings} constructors={constructorStandings} season={standingsSeason} />
         </div>
       </div>

@@ -6,7 +6,7 @@ describe("safeReturnPath", () => {
     expect(safeReturnPath(path)).toBe(path);
   });
 
-  it.each(["//evil.example", "/\\evil.example", "/\t/evil.example", "https://evil.example", "javascript:alert(1)", "", undefined])("sends %j home", (value) => {
+  it.each(["//evil.example", "/\\evil.example", "/\t/evil.example", "/.//evil.example", "/..//evil.example", "/%2e//evil.example", "/a/..//evil.example", "/./\\evil.example", "https://evil.example", "javascript:alert(1)", "", undefined])("sends %j home", (value) => {
     expect(safeReturnPath(value)).toBe("/lockin");
   });
 

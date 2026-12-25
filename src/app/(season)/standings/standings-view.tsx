@@ -141,8 +141,8 @@ export async function StandingsView({ season }: { season: Season }) {
       {drivers.length > 0 && (
         <JsonLd
           data={collectionSchema(
-            `${season} F1 standings`,
-            describe(season),
+            `${shown} F1 standings`,
+            describe(shown),
             seasonPath(season, "/standings"),
             drivers.map((driver) => ({ name: driver.name, path: driver.href ?? seasonPath(season, "/standings") })),
           )[1]}

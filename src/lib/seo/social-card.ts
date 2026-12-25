@@ -3,6 +3,7 @@ import { getDrivers, type Driver } from "@/lib/constants/drivers";
 import { getTeams } from "@/lib/constants/teams";
 import type { VenueId } from "@/lib/constants/venues";
 import archiveStandings from "@/lib/data/archive/2026/driver-standings.json";
+import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import { getDriverFromJolpica } from "@/lib/driver-map";
 import { GARAGE_LEGENDS, getGarageLegend, type GarageLegend } from "@/lib/garage/legends";
 import { ARCHIVE_SEASON, CURRENT_SEASON, type Season } from "@/lib/season";
@@ -67,6 +68,16 @@ function finalStandings(count: number): CardStanding[] {
   });
 }
 
+/** The two who scored most for a team in 2026; the current line-up can differ (Haas ran Ocon). */
+function archiveTeamDrivers(teamId: string): Driver[] {
+  return archiveStandings.flatMap((row) => {
+    const droveHere = row.Constructors.some((constructor) => mapConstructorToTeamId(constructor.constructorId, constructor.name) === teamId);
+    const known = droveHere ? getDriverFromJolpica(row.Driver) : undefined;
+    const driver = known && getDrivers(ARCHIVE_SEASON).find((entry) => entry.id === known.id);
+    return driver ? [driver] : [];
+  }).slice(0, 2);
+}
+
 /** Headlines for pages without a sporting subject of their own. */
 const PAGES: Record<string, { title: string; venue: VenueId } | undefined> = {
   live: { title: "Live timing", venue: "interlagos" },
@@ -109,7 +120,7 @@ function seasonDetail(area: string | undefined, slug: string, season: Season): S
   if (area === "teams") {
     const team = Object.values(getTeams(season)).find((entry) => entry.slug === slug);
     if (!team) return undefined;
-    const drivers = team.drivers.flatMap((id) => getDrivers(season).filter((driver) => driver.id === id));
+    const drivers = season === ARCHIVE_SEASON ? archiveTeamDrivers(team.id) : team.drivers.flatMap((id) => getDrivers(season).filter((driver) => driver.id === id));
     return { kind: "team", season, name: team.name, color: team.color, drivers: drivers.map((driver) => toCardDriver(driver, season)) };
   }
   const circuit = getCircuits(season).find((entry) => entry.slug === slug);

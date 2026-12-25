@@ -106,3 +106,8 @@ describe("structured data and sitemap", () => {
     expect(new Set(entries.map((entry) => entry.url)).size).toBe(entries.length);
   });
 });
+
+it("puts the drivers who raced for a team that season on its archive card", () => {
+  const card = socialCardModel({ path: "/2026/teams/haas" });
+  expect(card?.kind === "team" && card.drivers.map((driver) => driver.id)).toEqual(["bearman", "ocon"]);
+});
