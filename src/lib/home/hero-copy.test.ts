@@ -69,14 +69,14 @@ describe("heroCopy phases", () => {
   it("live: names the session, links the timing screen and that race's page", () => {
     const copy = heroCopy({ ...base, liveSession: { raceDate: monza.raceDate, session: "qualifying" } });
     expect(copy.phase).toBe("live");
-    expect(copy.eyebrow).toBe("SESSION WINDOW · QUALIFYING");
+    expect(copy.eyebrow).toBe("Scheduled now, Italian Grand Prix");
     expect(copy.line1).toBe("ON TRACK");
     expect(copy.line2).toBe("QUALIFYING.");
     expect(copy.srSuffix).toContain("Italian Grand Prix");
     expect(copy.clock).toBeNull();
     expect(copy.description).toContain("Qualifying is scheduled now at Monza");
-    expect(copy.primary).toEqual({ label: "WATCH LIVE TIMING", href: "/live" });
-    expect(copy.secondary.href).toBe("/races/italian-gp");
+    expect(copy.primary).toEqual({ label: "Watch live timing", href: "/live" });
+    expect(copy.secondary.href).toBe("/2026/races/italian-gp");
   });
 
   it("live: sprint qualifying gets the short label that fits", () => {
@@ -94,15 +94,15 @@ describe("heroCopy phases", () => {
   it("grid set: pole sitter in the headline, labelled clock, grid button", () => {
     const copy = heroCopy({ ...base, weekend: { ...base.weekend!, grid: { status: "published", rows: monzaGrid } } });
     expect(copy.phase).toBe("grid-set");
-    expect(copy.eyebrow).toBe("GRID SET · RD 13 · ITALIAN GRAND PRIX");
+    expect(copy.eyebrow).toBe("Starting grid for round 13, Italian Grand Prix");
     expect(copy.line1).toBe("GASLY");
     expect(copy.line2).toBe("ON POLE.");
     expect(copy.srSuffix).toBe(" · Italian Grand Prix");
-    expect(copy.clock).toEqual({ label: "LIGHTS OUT IN" });
+    expect(copy.clock).toEqual({ label: "Lights out in" });
     expect(copy.description).toBe(
       "Pierre Gasly takes pole for Alpine, ahead of Russell and Piastri. The published grid includes applied penalties. Full order, schedule and live timing in one place."
     );
-    expect(copy.primary).toEqual({ label: "STARTING GRID", href: "/races/italian-gp#starting-grid" });
+    expect(copy.primary).toEqual({ label: "Starting grid", href: "/2026/races/italian-gp#starting-grid" });
     expect(copy.secondary.href).toBe("/standings");
   });
 
@@ -112,10 +112,10 @@ describe("heroCopy phases", () => {
       weekend: { ...base.weekend!, grid: { status: "qualifying-preview", rows: monzaGrid } },
     });
     expect(copy.phase).toBe("qualifying-preview");
-    expect(copy.eyebrow).toContain("PROVISIONAL GRID");
+    expect(copy.eyebrow).toContain("Provisional grid");
     expect(copy.line2).toBe("QUICKEST.");
     expect(fitsHeadline(copy.line2!)).toBe(true);
-    expect(copy.primary.label).toBe("GRID PREVIEW");
+    expect(copy.primary.label).toBe("Grid preview");
   });
 
   it("uses Verstappen for pole and keeps the published Vegas grid marked provisional", () => {
@@ -128,8 +128,8 @@ describe("heroCopy phases", () => {
     });
     expect(copy.line1).toBe("VERSTAPPEN");
     expect(copy.line2).toBe("ON POLE.");
-    expect(copy.eyebrow).toContain("PUBLISHED GRID · PROVISIONAL");
-    expect(copy.primary.href).toBe("/races/las-vegas-gp#starting-grid");
+    expect(copy.eyebrow).toContain("Published grid, still provisional");
+    expect(copy.primary.href).toBe("/2026/races/las-vegas-gp#starting-grid");
   });
 
   it("grid set: OpenF1's capitalised surnames read as names in the sentence", () => {
@@ -153,10 +153,10 @@ describe("heroCopy phases", () => {
     expect(copy.phase).toBe("sprint-done");
     expect(copy.line1).toBe("VERSTAPPEN");
     expect(copy.line2).toBe("WINS SPRINT.");
-    expect(copy.eyebrow.startsWith("SPRINT DONE · ")).toBe(true);
-    expect(copy.clock).toEqual({ label: "LIGHTS OUT IN" });
+    expect(copy.eyebrow.startsWith("Sprint finished at round ")).toBe(true);
+    expect(copy.clock).toEqual({ label: "Lights out in" });
     expect(copy.description).toContain("Verstappen wins the sprint");
-    expect(copy.primary.href).toBe(`/races/${sprintRound.slug}`);
+    expect(copy.primary.href).toBe(`/2026/races/${sprintRound.slug}`);
   });
 
   it("grid set beats sprint done", () => {
@@ -167,14 +167,14 @@ describe("heroCopy phases", () => {
   it("weekend under way: LIGHTS OUT with the inline clock and the race centre", () => {
     const copy = heroCopy(base);
     expect(copy.phase).toBe("weekend");
-    expect(copy.eyebrow).toBe("RACE WEEKEND · RD 13 · ITALIAN GRAND PRIX");
+    expect(copy.eyebrow).toBe("Race weekend, round 13, Italian Grand Prix");
     expect(copy.line1).toBe("LIGHTS OUT");
     expect(copy.line2).toBeNull();
     expect(copy.clock).toEqual({ label: null });
     expect(copy.srSuffix).toBe(" · Italian Grand Prix");
     expect(copy.description).toContain("The Italian Grand Prix from Monza. Qualifying sets the grid");
-    expect(copy.primary).toEqual({ label: "RACE CENTRE", href: "/races/italian-gp" });
-    expect(copy.secondary).toEqual({ label: "VIEW STANDINGS →", href: "/standings" });
+    expect(copy.primary).toEqual({ label: "Race centre", href: "/2026/races/italian-gp" });
+    expect(copy.secondary).toEqual({ label: "View standings", href: "/standings" });
   });
 
   it("weekend under way: sprint weekends count down to the sprint first", () => {
@@ -194,20 +194,20 @@ describe("heroCopy phases", () => {
   it("post-race: winner in the headline, city when it fits, full results button", () => {
     const copy = heroCopy({ ...base, nextRace: madrid, weekend: null, recentRace: monzaResult });
     expect(copy.phase).toBe("post-race");
-    expect(copy.eyebrow).toBe("CHEQUERED FLAG · RD 13 · ITALIAN GRAND PRIX");
+    expect(copy.eyebrow).toBe("Chequered flag, round 13, Italian Grand Prix");
     expect(copy.line1).toBe("RUSSELL");
     expect(copy.line2).toBe("WINS MONZA.");
     expect(copy.srSuffix).toBe(" · Italian Grand Prix");
     expect(copy.description).toBe(
       "George Russell wins the Italian Grand Prix for Mercedes, ahead of Antonelli and Piastri. View the classification and explore the race analysis."
     );
-    expect(copy.primary).toEqual({ label: "FULL RESULTS", href: "/races/italian-gp" });
+    expect(copy.primary).toEqual({ label: "Full results", href: "/2026/races/italian-gp" });
   });
 
   it("post-race: a provisional (OpenF1) result says so", () => {
     const provisional: RecentRace = { ...monzaResult, podium: monzaResult.podium.map((p) => ({ ...p, time: null })) };
     const copy = heroCopy({ ...base, nextRace: madrid, weekend: null, recentRace: provisional });
-    expect(copy.eyebrow.startsWith("PROVISIONAL RESULT")).toBe(true);
+    expect(copy.eyebrow.startsWith("Provisional result")).toBe(true);
     expect(copy.description).toContain("Provisional until the official classification");
   });
 
@@ -222,15 +222,15 @@ describe("heroCopy phases", () => {
     const copy = heroCopy({ ...base, nextRace: madrid, weekend: null });
     const toGo = getCircuits(2026).filter((c) => !c.cancelled && c.round >= madrid.round).length;
     expect(copy.phase).toBe("season");
-    expect(copy.eyebrow).toBe(`NEXT · RD 14 · ${madrid.fullName.toUpperCase()}`);
+    expect(copy.eyebrow).toBe(`Next is round 14, ${madrid.fullName}`);
     expect(copy.line1).toBe("ANTONELLI");
     expect(copy.line2).toBe("LEADS BY 59.");
     expect(copy.clock).toBeNull();
     expect(copy.description).toBe(
       `Antonelli leads Russell by 59 points with ${toGo} rounds to go. Next up: the ${madrid.fullName} at Madrid, Sunday 13 September.`
     );
-    expect(copy.primary).toEqual({ label: "VIEW STANDINGS", href: "/standings" });
-    expect(copy.secondary).toEqual({ label: "NEXT RACE →", href: "/races/madrid-gp" });
+    expect(copy.primary).toEqual({ label: "View standings", href: "/standings" });
+    expect(copy.secondary).toEqual({ label: "Next race", href: "/2026/races/madrid-gp" });
   });
 
   it("season: a one-point lead is singular and a huge lead still fits", () => {
@@ -248,8 +248,8 @@ describe("heroCopy phases", () => {
     expect(tied.line2).toBe("DECODED.");
     expect(tied.description).toContain(`Next up: the ${madrid.fullName}`);
     const seasonOver = heroCopy({ ...base, nextRace: null, weekend: null, leader: undefined, runnerUp: undefined });
-    expect(seasonOver.eyebrow).toBe("2027 SEASON · TELEMETRY & ANALYSIS");
-    expect(seasonOver.secondary).toEqual({ label: "EXPLORE RACES →", href: "/races" });
+    expect(seasonOver.eyebrow).toBe("The 2027 season");
+    expect(seasonOver.secondary).toEqual({ label: "Explore races", href: "/races" });
   });
 });
 
@@ -261,8 +261,8 @@ describe("clock-driven weekend transitions", () => {
   const afterRace = { ...base, nextRace: madrid, weekend: null, recentRace: monzaResult };
 
   it("features the result for two days, then expires at exactly 72 hours even in an open tab", () => {
-    expect(heroCopy({ ...afterRace, now: end + 1000 }).eyebrow).toContain("CHEQUERED FLAG");
-    expect(heroCopy({ ...afterRace, now: end + 2 * day }).eyebrow).toContain("RACE RECAP");
+    expect(heroCopy({ ...afterRace, now: end + 1000 }).eyebrow).toContain("Chequered flag");
+    expect(heroCopy({ ...afterRace, now: end + 2 * day }).eyebrow).toContain("Race recap");
     expect(heroCopy({ ...afterRace, now: end + 3 * day - 1 }).phase).toBe("post-race");
     expect(heroCopy({ ...afterRace, now: end + 3 * day }).phase).not.toBe("post-race");
   });
@@ -303,7 +303,25 @@ describe("clock-driven weekend transitions", () => {
 
   it("never presents fallback results as confirmed or expired results as fresh", () => {
     const provisional = { ...monzaResult, podium: [row(1, "George Russell", "Mercedes", null)] };
-    expect(heroCopy({ ...afterRace, recentRace: provisional, now: end + day }).eyebrow).toContain("PROVISIONAL");
+    expect(heroCopy({ ...afterRace, recentRace: provisional, now: end + day }).eyebrow).toContain("Provisional");
     expect(heroCopy({ ...afterRace, recentRace: provisional, now: end + 4 * day }).phase).not.toBe("post-race");
+  });
+});
+
+describe("race links across seasons", () => {
+  const finale = getCircuits(2026).find((c) => c.slug === "abu-dhabi-gp")!;
+  const opener = getCircuits(2027)[0];
+  const afterFinale = Date.parse(getWeekendSchedule(finale.raceDate)!.race) + SESSION_DURATIONS_MS.race + 1000;
+  const turnover: HeroCopyInput = { ...base, nextRace: opener, weekend: null, now: afterFinale };
+
+  it("opens the archived page for a finale while the calendar already shows next season", () => {
+    const recentRace = { ...monzaResult, raceDate: finale.raceDate, slug: finale.slug, name: finale.name };
+    expect(heroCopy({ ...turnover, recentRace }).primary.href).toBe("/2026/races/abu-dhabi-gp");
+    expect(heroCopy(turnover).primary.href).toBe("/2026/races/abu-dhabi-gp");
+  });
+
+  it("keeps the current season on the plain address", () => {
+    const copy = heroCopy({ ...turnover, now: undefined, liveSession: { raceDate: opener.raceDate, session: "race" } });
+    expect(copy.secondary.href).toBe(`/races/${opener.slug}`);
   });
 });

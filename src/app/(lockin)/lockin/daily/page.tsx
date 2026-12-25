@@ -10,7 +10,6 @@ export const metadata = createPageMetadata({
   title: "Pit Wall: the daily F1 strategy challenge",
   description: "Three race strategy puzzles every day. Make the call, see why it works and share your score. Free, with no account needed.",
   path: "/lockin/daily",
-  imageEyebrow: "LOCK IN · DAILY PIT WALL",
 });
 
 export default function DailyPage() {

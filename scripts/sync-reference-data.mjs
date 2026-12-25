@@ -1,8 +1,8 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
-import { matchesDriverReference, resolveDriverReferenceNumber, parseCircuitReference, parseTeamReference, trustedCircuitImage, validateScheduleRefresh } from "../src/lib/data/reference-parser.ts";
+import { matchesDriverReference, resolveDriverReferenceNumber, parseCircuitReference, parseTeamReference, publishedSessions, trustedCircuitImage, validateScheduleRefresh } from "../src/lib/data/reference-parser.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = async path => JSON.parse(await readFile(join(root, path), "utf8"));
@@ -12,7 +12,8 @@ const now = new Date();
 const offSeason = now.getUTCFullYear() === manifest.season - 1 && now.getUTCMonth() === 11;
 if (now.getUTCFullYear() !== manifest.season && !offSeason) throw Error("Season rollover requires a reviewed source manifest");
 const openerDate = manifest.circuits.filter(c => !c.cancelled).map(c => c.date).sort()[0];
-const beforeOpener = now.toISOString().slice(0, 10) <= openerDate;
+// Results can trail the first race by hours, so "nothing published yet" stays normal for two days after it.
+const beforeOpener = now.getTime() < Date.parse(openerDate) + 2 * 86400000;
 const previous = {
   circuits: await read("src/lib/data/circuit-reference.json"),
   teams: await read("src/lib/data/team-reference.json"),
@@ -79,12 +80,13 @@ const tasks = [
     changed("circuits", circuit.id, candidate);
     if (circuit.mapYear === manifest.season) {
       const url = trustedCircuitImage(html, manifest.season);
+      if (!url && beforeOpener) { warnings.push(`${circuit.id}: the ${manifest.season} map is not published; kept the saved one`); return; }
       if (!url) throw Error("Current-season map missing");
       const bytes = await download(url, true);
       if (bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WEBP") throw Error("Expected an original WebP map");
       const target = join(root, "public", candidate.trackImage);
-      const existing = await readFile(target);
-      if (!existing.equals(bytes)) { assets.push({ target, bytes }); changes.push(`map/${circuit.id}`); }
+      const existing = await readFile(target).catch(error => { if (error.code === "ENOENT") return null; throw error; });
+      if (!existing?.equals(bytes)) { assets.push({ target, bytes }); changes.push(`map/${circuit.id}`); }
     }
   }),
   ...manifest.teams.map(team => async () => {
@@ -129,14 +131,13 @@ try {
   const dates = new Set(schedule.map(r => r.date));
   if (published) for (const event of manifest.circuits.filter(c => !c.cancelled)) if (!dates.has(event.date)) review.push(`${event.id}: race date missing upstream; review cancellation/reschedule and locked predictions`);
   for (const event of schedule) if (!manifest.circuits.some(c => c.date === event.date && !c.cancelled)) review.push(`Unmapped upstream race ${event.date}: review season calendar`);
-  const names = { FirstPractice: "fp1", SecondPractice: "fp2", ThirdPractice: "fp3", SprintQualifying: "sprintQualifying", Sprint: "sprint", Qualifying: "qualifying" };
   for (const event of schedule) {
     const old = previous.sessions[event.date];
     if (!old) continue;
-    const candidate = { race: `${event.date}T${event.time}` };
-    for (const [upstream, local] of Object.entries(names)) if (event[upstream]) candidate[local] = `${event[upstream].date}T${event[upstream].time}`;
+    const candidate = publishedSessions(event);
+    if (!candidate) { (beforeOpener ? warnings : review).push(`${event.date}: upstream has not published every session time; kept the saved timetable`); continue; }
     // Stable key order avoids treating a harmless API property order as a change.
-    const ordered = Object.fromEntries([...new Set([...Object.keys(old), ...Object.keys(candidate)])].map(key => [key, candidate[key]]));
+    const ordered = Object.fromEntries([...new Set([...Object.keys(old), ...Object.keys(candidate)])].filter(key => key in candidate).map(key => [key, candidate[key]]));
     if (JSON.stringify(old) === JSON.stringify(ordered)) continue;
     try { changed("sessions", event.date, validateScheduleRefresh(old, ordered, event.date, Date.now())); }
     catch (error) { review.push(`${event.date}: ${error.message}`); }
@@ -150,7 +151,7 @@ if (failures.length) throw Error(`Reference refresh aborted; existing data prese
 if (write) {
   // All sources pass before any app data is replaced. Workflow commits the full set.
   for (const [group, filename] of [["circuits", "circuit"], ["teams", "team"], ["drivers", "driver"], ["sessions", "session"]]) await writeFile(join(root, `src/lib/data/${filename}-reference.json`), JSON.stringify(next[group], null, 2) + "\n");
-  for (const asset of assets) await writeFile(asset.target, asset.bytes);
+  for (const asset of assets) { await mkdir(dirname(asset.target), { recursive: true }); await writeFile(asset.target, asset.bytes); }
 }
 console.log(`${write ? "Applied" : "Found"} ${changes.length} reference changes; ${report.review.length} items require identity/schedule review.`);
 for (const item of changes) console.log(`  ${item}`);

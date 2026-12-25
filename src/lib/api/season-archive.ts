@@ -2,8 +2,11 @@ import type { ConstructorStanding, DriverStanding, QualifyingResult, RaceResult,
 
 /**
  * Seasons that finished and were frozen into the repository by
- * scripts/bake-season.mjs. Their pages never call an upstream feed. Each file
- * loads on first use, so current-season routes do not carry it.
+ * scripts/bake-season.mjs. Classifications, qualifying, sprints and standings
+ * for these seasons never call Jolpica. Lap times, tyre stints and race control
+ * are not frozen: archived race pages still read those from OpenF1, cached for a
+ * day, and show the page without them when it is unavailable. Each file loads
+ * on first use, so current-season routes do not carry it.
  */
 export interface SeasonArchive {
   results(): Promise<RaceResult[]>;

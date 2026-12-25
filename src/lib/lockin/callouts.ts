@@ -1,10 +1,13 @@
-import { DRIVERS } from "@/lib/constants/drivers";
 import { env } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth/session";
+import { driverById } from "./board-data";
 import { getPicks } from "./queries";
 import { getWeekendRound } from "./rounds";
 
-/** Driver number to the labels of the signed-in player's calls, for the live tower. */
+/**
+ * Driver number to the labels of the signed-in player's calls, for the live tower.
+ * Numbers belong to the round's own season, so never lay these over a replay.
+ */
 export type Callouts = Record<number, string[]>;
 
 /**
@@ -23,7 +26,7 @@ export async function getLiveCallouts(nowMs = Date.now()): Promise<Callouts> {
     const out: Callouts = {};
     const add = (id: string | null, label: string) => {
       if (!id) return;
-      const number = DRIVERS[id]?.number;
+      const number = driverById(id, round.season)?.number;
       if (number === undefined) return;
       (out[number] ??= []).push(label);
     };

@@ -68,8 +68,10 @@ export function buildLap(shape: Shape): Lap {
   return { shape, arrival };
 }
 
-/** Where a car is after `laps` laps (fractions allowed, negatives sit behind the line). */
-export function positionAt(lap: Lap, laps: number): [x: number, y: number] {
+export interface Point { x: number; y: number }
+
+/** Where a car is after `laps` laps (fractions allowed, negatives sit behind the line). Writes to `out`, so a frame of cars allocates nothing. */
+export function placeAt(lap: Lap, laps: number, out: Point): void {
   const phase = laps - Math.floor(laps);
   const { arrival, shape } = lap;
   let low = 0;
@@ -83,7 +85,14 @@ export function positionAt(lap: Lap, laps: number): [x: number, y: number] {
   const t = span > 0 ? (phase - arrival[low]) / span : 0;
   const a = low * 2;
   const b = wrap(high, pointCount(shape)) * 2;
-  return [shape[a] + (shape[b] - shape[a]) * t, shape[a + 1] + (shape[b + 1] - shape[a + 1]) * t];
+  out.x = shape[a] + (shape[b] - shape[a]) * t;
+  out.y = shape[a + 1] + (shape[b + 1] - shape[a + 1]) * t;
+}
+
+export function positionAt(lap: Lap, laps: number): [x: number, y: number] {
+  const point: Point = { x: 0, y: 0 };
+  placeAt(lap, laps, point);
+  return [point.x, point.y];
 }
 
 /** The shape part-way from one circuit to another. Both must have the same number of points. */
@@ -114,9 +123,30 @@ export function boundsOf(shape: Shape): Bounds {
   return bounds;
 }
 
-/** An SVG path for places that need the outline without a canvas. */
-export function outlinePath(shape: Shape): string {
-  let path = "";
-  for (let i = 0; i < shape.length; i += 2) path += `${i ? "L" : "M"}${Math.round(shape[i])} ${Math.round(shape[i + 1])}`;
-  return `${path}Z`;
+/**
+ * An SVG path for places that need the outline without a canvas. Relative steps
+ * are about half the size of absolute points. `every` thins the points out for
+ * small icons, where the full 200 cannot be seen.
+ */
+export function outlinePath(shape: Shape, every = 1): string {
+  let x = Math.round(shape[0]);
+  let y = Math.round(shape[1]);
+  let path = `M${x} ${y}l`;
+  for (let i = every * 2; i < shape.length; i += every * 2) {
+    const nextX = Math.round(shape[i]);
+    const nextY = Math.round(shape[i + 1]);
+    path += `${i > every * 2 ? " " : ""}${nextX - x} ${nextY - y}`;
+    x = nextX;
+    y = nextY;
+  }
+  return `${path}z`;
+}
+
+/** The outline back from its own path, so a page sends each circuit once. Only reads what outlinePath writes. */
+export function shapeFromPath(path: string): Float32Array {
+  const numbers = path.match(/-?\d+/g)?.map(Number) ?? [];
+  if (numbers.length < 6 || numbers.length % 2 !== 0) throw new Error("Not a circuit outline path");
+  const shape = Float32Array.from(numbers);
+  for (let i = 2; i < shape.length; i++) shape[i] += shape[i - 2];
+  return shape;
 }

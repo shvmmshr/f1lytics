@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
     // Serve modern formats; the optimizer resizes to device-appropriate widths
     // and emits a srcset.
     formats: ["image/avif", "image/webp"],
+    // Half the default widths: every image tag carries the whole list, and each
+    // width is another file for the optimizer to make.
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [32, 64, 128, 256, 384, 480],
     // News thumbnails come from the feeds' CDNs. Literal hosts only — a
     // wildcard like **.cloudfront.net would let a compromised feed point the
     // image optimizer at ANY CloudFront tenant (open-proxy surface). Keep in

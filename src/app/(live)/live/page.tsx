@@ -4,14 +4,13 @@ import { PageTransition } from "@/components/layout/page-transition";
 import { getLatestCompletedRaceKey } from "@/lib/api/openf1";
 import { LiveContent } from "./live-content";
 import { createPageMetadata } from "@/lib/seo/metadata";
-import { getLiveCallouts } from "@/lib/lockin/callouts";
+import { getLiveCallouts, type Callouts } from "@/lib/lockin/callouts";
 
 export const metadata = createPageMetadata({
   title: "F1 Live Timing, Telemetry & Race Tracker",
   description:
     "Follow F1 positions, gaps, sectors, tyres, race control, weather, and replay data, with clear limitations when live timing is locked.",
   path: "/live",
-  imageEyebrow: "LIVE TIMING",
 });
 
 export const dynamic = "force-dynamic";
@@ -25,8 +24,10 @@ export default async function LivePage({ searchParams }: LivePageProps) {
   const replaySessionKey = positiveInteger(replay ?? null);
   if (replay !== undefined && replaySessionKey === null) notFound();
 
-  // Most recently completed race — powers the "Replay last race" demo button.
-  const [lastRaceSessionKey, callouts] = await Promise.all([getLatestCompletedRaceKey(), getLiveCallouts()]);
+  // Not awaited: both stream in after the page. Neither rejects.
+  const lastRaceSessionKey = getLatestCompletedRaceKey();
+  // Calls belong to this weekend. A replay may be another season, where the same car number is another driver.
+  const callouts: Promise<Callouts> = replaySessionKey === null ? getLiveCallouts() : Promise.resolve({});
 
   return (
     <PageTransition>

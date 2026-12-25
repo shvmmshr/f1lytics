@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import outlines from "@/lib/data/circuit-outlines.json";
 import { getCircuits } from "@/lib/constants/circuits";
 import { SEASONS } from "@/lib/season";
-import { boundsOf, buildLap, lapsAfterLaunch, morph, positionAt, speedProfile } from "./geometry";
+import { boundsOf, buildLap, lapsAfterLaunch, morph, outlinePath, positionAt, shapeFromPath, speedProfile } from "./geometry";
 
 // A stadium: two long straights joined by two hairpins.
 const stadium: number[] = [];
@@ -52,5 +52,13 @@ describe("track geometry", () => {
       const { minX, maxX, minY, maxY } = boundsOf(outline);
       expect(Math.max(maxX - minX, maxY - minY), circuit.slug).toBeGreaterThan(1900);
     }
+  });
+
+  it("reads every outline back from its own path", () => {
+    for (const outline of Object.values(outlines)) {
+      expect([...shapeFromPath(outlinePath(outline))]).toEqual(outline.map(Math.round));
+    }
+    expect(shapeFromPath(outlinePath(outlines.monza, 4))).toHaveLength(100);
+    expect(() => shapeFromPath("")).toThrow(/outline path/);
   });
 });

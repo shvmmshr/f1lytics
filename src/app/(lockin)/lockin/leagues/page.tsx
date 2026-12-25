@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { F1, Mono } from "@/components/shared/broadcast";
+import styles from "@/components/lockin/game.module.css";
 import { ComingSoon } from "@/components/lockin/coming-soon";
 import { CreateLeagueForm, JoinLeagueForm } from "@/components/lockin/league-forms";
 import { env } from "@/lib/env";
@@ -13,58 +13,66 @@ export const metadata = createPageMetadata({
   title: "Lock In Leagues: Play F1 Predictions With Friends",
   description: "Start a private Lock In league, share the invite link, and race your friends on the season leaderboard.",
   path: "/lockin/leagues",
-  imageEyebrow: "LOCK IN LEAGUES",
 });
 
+const STEPS = [
+  ["Name it", "Your friends see the name when they open the invite."],
+  ["Send the link", "Anyone with the link can join, up to 200 players."],
+  ["Race each other", "One card per round counts in every league you are in."],
+] as const;
+
+function HowLeaguesWork() {
+  return (
+    <ol className={styles.result}>
+      {STEPS.map(([title, text]) => <li key={title} className={`${styles.panel} grid gap-1`}><strong className="font-display text-2xl">{title}</strong><span className="text-text-secondary">{text}</span></li>)}
+    </ol>
+  );
+}
+
 export default async function LeaguesPage() {
-  if (!env.lockInEnabled) return <ComingSoon />;
+  if (!env.lockInEnabled) {
+    return (
+      <ComingSoon title="Beat the people you watch with" text="A league is a private leaderboard for you and your friends. Leagues open together with accounts.">
+        <HowLeaguesWork />
+      </ComingSoon>
+    );
+  }
   const user = await getCurrentUser();
   const leagues = user ? await getUserLeagues(user.id) : [];
 
-  return (
-    <>
-      <header style={{ padding: "clamp(28px, 5vw, 44px) clamp(16px, 4vw, 32px) 24px", borderBottom: `1px solid ${F1.line}` }}>
-        <Mono style={{ fontSize: 11, color: F1.red, letterSpacing: "0.22em", fontWeight: 700 }}>LOCK IN</Mono>
-        <h1 className="font-display mt-3 uppercase" style={{ fontSize: "clamp(40px, 8vw, 88px)", fontWeight: 700, lineHeight: 0.9, letterSpacing: "-0.04em", margin: "12px 0 0" }}>
-          Leagues<span style={{ color: F1.red }}>.</span>
-        </h1>
-        <p className="mt-4 max-w-xl" style={{ color: F1.fg2, fontSize: 15, lineHeight: 1.6 }}>
-          A league is a private leaderboard for the people you watch races with. Start one, send the link, and every settled round updates the table.
-        </p>
-      </header>
-      <div style={{ padding: "clamp(16px, 3vw, 28px) clamp(12px, 3vw, 32px) clamp(24px, 4vw, 40px)" }}>
-        {!user ? (
-          <div style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "clamp(16px, 3vw, 24px)" }}>
-            <p style={{ color: F1.fg2, fontSize: 15, margin: 0 }}>Sign in to start or join a league.</p>
-            <Link href="/lockin/sign-in?next=%2Flockin%2Fleagues" className="font-display mt-4 inline-block" style={{ background: F1.red, color: F1.ink, fontSize: 16, fontWeight: 700, letterSpacing: "0.06em", padding: "12px 22px" }}>
-              SIGN IN
-            </Link>
-          </div>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <section aria-labelledby="mine-heading">
-              <Mono id="mine-heading" style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.22em", fontWeight: 700 }}>YOUR LEAGUES</Mono>
-              <div className="mt-3 grid gap-2">
-                {leagues.length === 0 && (
-                  <p style={{ color: F1.fg2, fontSize: 14, margin: 0 }}>You are not in a league yet. Start one on the right, or paste a code a friend sent you.</p>
-                )}
-                {leagues.map((l) => (
-                  <Link key={l.id} href={`/lockin/l/${l.code}`} className="flex items-center justify-between gap-3 transition-shadow hover:shadow-[inset_0_0_0_999px_rgba(255,255,255,0.04)]" style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "14px 16px", textDecoration: "none" }}>
-                    <span className="font-display truncate" style={{ fontSize: 20, fontWeight: 600, color: F1.fg }}>{l.name}</span>
-                    <Mono className="shrink-0" style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.16em" }}>
-                      {l.members} {l.members === 1 ? "PLAYER" : "PLAYERS"} · {l.code}
-                    </Mono>
-                  </Link>
-                ))}
-              </div>
-            </section>
-            <div className="grid gap-4">
-              <CreateLeagueForm />
-              <JoinLeagueForm />
-            </div>
-          </div>
-        )}
+  if (!user) {
+    return (
+      <div className={`${styles.shell} grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]`}>
+        <div>
+          <h1 className={styles.title}>Beat the people you watch with</h1>
+          <p className={styles.lede}>A league is a private leaderboard for you and your friends. Sign in to start one or join with a code.</p>
+          <Link href="/lockin/sign-in?next=%2Flockin%2Fleagues" className={`${styles.primary} mt-8`}>Sign in</Link>
+        </div>
+        <HowLeaguesWork />
       </div>
-    </>
+    );
+  }
+
+  return (
+    <div className={styles.shell}>
+      <h1 className={styles.title}>{leagues.length > 0 ? "Your leagues" : "Beat the people you watch with"}</h1>
+      <p className={styles.lede}>{leagues.length > 0 ? "Every table updates when a race is scored." : "You are not in a league yet. Start one, or paste the code a friend sent you."}</p>
+      {leagues.length > 0 && (
+        <ul className="mt-10 grid gap-0.5">
+          {leagues.map((league) => (
+            <li key={league.id}>
+              <Link href={`/lockin/l/${league.code}`} className={styles.leagueRow}>
+                <strong>{league.name}</strong>
+                <span>{league.members} {league.members === 1 ? "player" : "players"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-10 grid items-start gap-0.5 lg:grid-cols-2">
+        <CreateLeagueForm />
+        <JoinLeagueForm />
+      </div>
+    </div>
   );
 }

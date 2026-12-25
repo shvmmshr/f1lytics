@@ -61,12 +61,38 @@ export function assignDriver(draft: Draft, slot: SlotKey, driverId: string): Dra
   return next;
 }
 
+/** What a screen reader hears after a choice: the slot filled, any step it emptied, and where the board went next. */
+export function describeChoice(before: Draft, after: Draft, slot: SlotKey, driverName: string, isSprint: boolean): string {
+  const slots = slotsFor(isSprint);
+  const labelOf = (key: SlotKey) => slots.find((candidate) => candidate.key === key)?.label ?? key;
+  const emptied = slots.find(({ key }) => key !== slot && before[key] && !after[key]);
+  const next = slots.find(({ key }) => !after[key]);
+  return [
+    `${driverName} set for ${labelOf(slot)}.`,
+    emptied && `${emptied.label} is empty again.`,
+    next ? `Next: ${next.label}.` : "Every driver is chosen.",
+  ].filter(Boolean).join(" ");
+}
+
+function parseMarginMs(text: string): number | null {
+  const margin = text.trim();
+  if (!/^\d{1,3}(?:\.\d{1,3})?$/.test(margin)) return null;
+  const marginMs = Math.round(Number(margin) * 1000);
+  return marginMs <= MARGIN_MAX_MS ? marginMs : null;
+}
+
+export const MARGIN_FORMAT = `Use seconds from 0 to ${MARGIN_MAX_MS / 1000}, with up to 3 decimals, like 5.25.`;
+
+/** True for a margin that cannot be read. Empty, or stopped at the decimal point, is only unfinished. */
+export function isMarginInvalid(text: string): boolean {
+  return !/^(?:\d{1,3}\.)?$/.test(text.trim()) && parseMarginMs(text) === null;
+}
+
 /** Null until every call is made. An empty margin is unfinished, never a zero-second prediction. */
 export function picksFromDraft(draft: Draft, isSprint: boolean, eligible: Eligible): Picks | null {
-  if (!/^\d{1,3}(?:\.\d{1,3})?$/.test(draft.marginSeconds.trim())) return null;
-  const marginMs = Math.round(Number(draft.marginSeconds) * 1000);
+  const marginMs = parseMarginMs(draft.marginSeconds);
   const { pole, p1, p2, p3, fastestLap, sprintWinner } = draft;
-  if (marginMs > MARGIN_MAX_MS || !pole || !p1 || !p2 || !p3 || !fastestLap) return null;
+  if (marginMs === null || !pole || !p1 || !p2 || !p3 || !fastestLap) return null;
   if ([pole, p1, p2, p3, fastestLap].some((id) => !eligible.has(id)) || new Set([p1, p2, p3]).size !== 3) return null;
   if (!isSprint) return { pole, p1, p2, p3, fastestLap, marginMs, sprintWinner: null };
   return sprintWinner && eligible.has(sprintWinner) ? { pole, p1, p2, p3, fastestLap, marginMs, sprintWinner } : null;

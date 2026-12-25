@@ -48,12 +48,17 @@ const CITY_ALIASES: Record<string, string> = {
   Katmandu: "Kathmandu",
 };
 
-/** "Asia/Kolkata" → "Kolkata, Asia (GMT+5:30)" */
-function zoneLabel(zone: string, when: Date): string {
+/** "Asia/Kolkata" → "Kolkata, Asia" */
+function zoneName(zone: string): string {
   const parts = zone.split("/");
   const rawCity = (parts[parts.length - 1] ?? zone).replaceAll("_", " ");
   const city = CITY_ALIASES[rawCity] ?? rawCity;
   const region = parts.length > 1 ? parts[0].replaceAll("_", " ") : "";
+  return `${city}${region ? `, ${region}` : ""}`;
+}
+
+/** "Asia/Kolkata" → "Kolkata, Asia (GMT+5:30)". Builds a formatter, so never call it for the full zone list. */
+function zoneLabel(zone: string, when: Date): string {
   let offset = "";
   try {
     offset =
@@ -66,7 +71,7 @@ function zoneLabel(zone: string, when: Date): string {
   } catch {
     /* unknown zone */
   }
-  return `${city}${region ? `, ${region}` : ""}${offset ? ` (${offset})` : ""}`;
+  return `${zoneName(zone)}${offset ? ` (${offset})` : ""}`;
 }
 
 function useTimezone() {
@@ -113,13 +118,13 @@ function useTimezone() {
 }
 
 const SESSION_ORDER: { key: keyof WeekendSchedule; label: string; short: string }[] = [
-  { key: "fp1", label: "PRACTICE 1", short: "FP1" },
-  { key: "fp2", label: "PRACTICE 2", short: "FP2" },
-  { key: "fp3", label: "PRACTICE 3", short: "FP3" },
-  { key: "sprintQualifying", label: "SPRINT QUALI", short: "SQ" },
-  { key: "sprint", label: "SPRINT", short: "SPR" },
-  { key: "qualifying", label: "QUALIFYING", short: "QUAL" },
-  { key: "race", label: "RACE", short: "RACE" },
+  { key: "fp1", label: "Practice 1", short: "FP1" },
+  { key: "fp2", label: "Practice 2", short: "FP2" },
+  { key: "fp3", label: "Practice 3", short: "FP3" },
+  { key: "sprintQualifying", label: "Sprint qualifying", short: "SQ" },
+  { key: "sprint", label: "Sprint", short: "SPR" },
+  { key: "qualifying", label: "Qualifying", short: "QUAL" },
+  { key: "race", label: "Race", short: "RACE" },
 ];
 
 /** Shared timezone dropdown, used by both the full and compact layouts. */
@@ -138,7 +143,7 @@ function TimezoneSelect({
   const labels = useMemo(() => ({
     selected: zone ? zoneLabel(zone, zones.sample) : "",
     popular: zones.popular.map((value) => ({ value, label: zoneLabel(value, zones.sample) })),
-    rest: zones.rest.map((value) => ({ value, label: zoneLabel(value, zones.sample) })),
+    rest: zones.rest.map((value) => ({ value, label: zoneName(value) })),
   }), [zone, zones]);
   return (
     <select
@@ -202,7 +207,7 @@ interface SessionScheduleProps {
 
 export function SessionSchedule({
   schedule,
-  title = "WEEKEND SCHEDULE",
+  title = "Weekend schedule",
   variant = "full",
   showTitle = true,
 }: SessionScheduleProps) {
@@ -249,9 +254,7 @@ export function SessionSchedule({
           weekday: "short",
           month: "short",
           day: "numeric",
-        })
-          .format(new Date(ts))
-          .toUpperCase()
+        }).format(new Date(ts))
       : "---";
 
   const fmtTime = (ts: number) =>
@@ -278,9 +281,7 @@ export function SessionSchedule({
         <div
           className="flex flex-wrap items-center justify-between gap-2 mb-2.5"
         >
-          <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.22em", fontWeight: 700 }}>
-            WEEKEND · YOUR TIME
-          </Mono>
+          <span className="text-sm text-text-secondary">Weekend times</span>
           <TimezoneSelect zone={zone} zones={zones} onSelect={select} compact />
         </div>
         <div className="flex" style={{ gap: 1, background: F1.line }}>
@@ -349,15 +350,9 @@ export function SessionSchedule({
         className="flex items-center justify-between gap-3 flex-wrap"
         style={{ padding: "12px 16px", borderBottom: `1px solid ${F1.line}` }}
       >
-        {showTitle && <Mono
-          style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.22em", fontWeight: 700 }}
-        >
-          {title}
-        </Mono>}
+        {showTitle && <span className="text-sm font-medium">{title}</span>}
         <div className="flex w-full min-w-0 flex-col items-start gap-2 @min-[480px]:w-auto @min-[480px]:flex-row @min-[480px]:items-center">
-          <Mono style={{ fontSize: 10, color: F1.fg2, letterSpacing: "0.18em" }}>
-            TIMEZONE
-          </Mono>
+          <span className="text-sm text-text-secondary">Time zone</span>
           <TimezoneSelect zone={zone} zones={zones} onSelect={select} />
         </div>
       </div>
@@ -375,13 +370,13 @@ export function SessionSchedule({
               ? F1.red
               : isSprintFamily
                 ? F1.amber
-                : F1.fg3;
+                : F1.fg2;
           return (
             <div
               key={s.key}
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
               style={{
-                padding: "9px 16px",
+                padding: "11px 16px",
                 borderTop: i > 0 ? `1px solid ${F1.line}` : undefined,
                 background: isNext ? "rgba(255,255,255,0.025)" : undefined,
               }}
@@ -399,25 +394,16 @@ export function SessionSchedule({
                     }}
                   />
                 )}
-                <Mono
-                  style={{
-                    fontSize: 10,
-                    color: labelColor,
-                    letterSpacing: "0.18em",
-                    fontWeight: isRace || isNext ? 700 : 500,
-                  }}
-                >
+                <span style={{ fontSize: 15, color: labelColor, fontWeight: isRace || isNext ? 700 : 500 }}>
                   {s.label}
-                </Mono>
+                </span>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1 whitespace-nowrap @min-[420px]:flex-row @min-[420px]:items-baseline @min-[420px]:gap-3">
-                <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.1em" }}>
-                  {fmtDay(s.ts)}
-                </Mono>
+                <span style={{ fontSize: 13, color: F1.fg3 }}>{fmtDay(s.ts)}</span>
                 <Mono
                   className="tabular-nums"
                   style={{
-                    fontSize: 13,
+                    fontSize: 15,
                     color: isDone ? F1.fg3 : F1.fg,
                     fontWeight: isRace || isNext ? 700 : 500,
                   }}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getEligibleDriverIds } from "./eligibility";
-import { assignDriver, decodeDraft, draftFromPicks, emptyDraft, picksFromDraft, type Draft } from "./draft";
+import { assignDriver, decodeDraft, describeChoice, draftFromPicks, emptyDraft, isMarginInvalid, picksFromDraft, type Draft } from "./draft";
 
 const eligible = getEligibleDriverIds("2027-03-14");
 const full: Draft = { pole: "norris", p1: "antonelli", p2: "norris", p3: "russell", fastestLap: "leclerc", sprintWinner: "piastri", marginSeconds: "4.25" };
@@ -12,6 +12,18 @@ describe("the prediction draft", () => {
   });
   it.each(["", " ", "1e2", "4.2567", "-1", "601", "5s"])("does not read the margin %j as a prediction", (marginSeconds) => {
     expect(picksFromDraft({ ...full, marginSeconds }, true, eligible)).toBeNull();
+  });
+  it.each(["601", "4.2567", "5s", "4,25", "-1"])("flags the margin %j", (margin) => {
+    expect(isMarginInvalid(margin)).toBe(true);
+  });
+  it.each(["", " ", "4.", "0", "600", "4.25"])("does not flag %j", (margin) => {
+    expect(isMarginInvalid(margin)).toBe(false);
+  });
+  it("describes a choice, the step it emptied and what comes next", () => {
+    const first = assignDriver(emptyDraft(), "p1", "norris");
+    expect(describeChoice(emptyDraft(), first, "p1", "Lando Norris", false)).toBe("Lando Norris set for Winner. Next: Second.");
+    expect(describeChoice(full, assignDriver(full, "p1", "norris"), "p1", "Lando Norris", true)).toBe("Lando Norris set for Winner. Second is empty again. Next: Second.");
+    expect(describeChoice(full, assignDriver(full, "pole", "russell"), "pole", "George Russell", true)).toBe("George Russell set for Pole. Every driver is chosen.");
   });
   it("accepts a real zero", () => {
     expect(picksFromDraft({ ...full, marginSeconds: "0" }, true, eligible)?.marginMs).toBe(0);

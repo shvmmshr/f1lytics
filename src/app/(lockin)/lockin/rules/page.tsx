@@ -7,7 +7,6 @@ export const metadata = createPageMetadata({
   title: "Lock In rules and scoring",
   description: "How Lock In is scored, when calls close and how ties are broken. Free to play, with no betting, entry fees or prizes.",
   path: "/lockin/rules",
-  imageEyebrow: "LOCK IN · RULES",
 });
 
 const RULES = [

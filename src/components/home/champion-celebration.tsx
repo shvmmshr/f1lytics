@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Trophy, X } from "lucide-react";
+import { X } from "lucide-react";
 import { CHAMPION_SOURCE, readCelebration, saveCelebration } from "@/lib/home/champion";
 import { scheduleChampionReveal, REVEAL_DURATION_MS } from "@/lib/home/champion-reveal";
 import styles from "./champion-celebration.module.css";
@@ -52,10 +52,10 @@ export function ChampionCelebration() {
 
   return (
     <>
-      <button ref={replay} className={styles.replay} aria-label="Replay Antonelli championship celebration" title="Celebrate Kimi’s 2026 title" onClick={() => {
+      <button ref={replay} type="button" className={styles.replay} onClick={() => {
         if (visible) finish();
         else setVisible(true);
-      }}><Trophy size={15} /><span>12 / CHAMPION</span></button>
+      }}>Replay the title celebration</button>
       {visible && (
         <div ref={layer} className={`${styles.reveal} ${reduced ? styles.reduced : ""}`} aria-label="Antonelli championship celebration" style={{ "--reveal-duration": `${REVEAL_DURATION_MS}ms` } as CSSProperties}>
           <div className={styles.ambient} aria-hidden="true" />
@@ -77,7 +77,7 @@ export function ChampionCelebration() {
               <span className={styles.season}>WORLD DRIVERS’ CHAMPIONSHIP</span>
             </div>
           </div>
-          <button className={styles.skip} onClick={() => { saveCelebration("dismissed"); finish(); }}>Skip celebration <X size={16} /></button>
+          <button type="button" className={styles.skip} onClick={() => { saveCelebration("dismissed"); finish(); }}>Skip celebration <X size={16} /></button>
           <p className={styles.announcement} role="status">Kimi Antonelli, 2026 World Drivers’ Champion.</p>
         </div>
       )}

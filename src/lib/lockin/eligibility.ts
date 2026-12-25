@@ -1,10 +1,11 @@
 import { getDrivers } from "@/lib/constants/drivers";
-import { CURRENT_SEASON, seasonOf } from "@/lib/season";
+import { seasonOf } from "@/lib/season";
 
 // Câmara's confirmed Haas race dates (São Paulo, Qatar, Abu Dhabi).
 const CAMARA_RACE_DATES: ReadonlySet<string> = new Set(["2026-11-08", "2026-11-29", "2026-12-06"]);
 
 /** Entries are keyed by race date, never by the upstream round number.
+ * A date outside the seasons the site holds has no entry list, so nobody is eligible.
  * From 2027 the season's entry list is the eligible list until a team changes it.
  * The rules below are the dated Haas changes of 2026.
  * Haas: https://www.haasf1team.com/news/team-statement-driver-update-0
@@ -16,7 +17,8 @@ const CAMARA_RACE_DATES: ReadonlySet<string> = new Set(["2026-11-08", "2026-11-2
  * Keep identity/history in DRIVERS independent from selectable entries.
  */
 export function getEligibleDriverIds(raceDate: string): Set<string> {
-  const season = seasonOf(raceDate) ?? CURRENT_SEASON;
+  const season = seasonOf(raceDate);
+  if (!season) return new Set();
   return new Set(getDrivers(season).filter((driver) => {
     if (season !== 2026) return true;
     if (driver.id === "camara") return CAMARA_RACE_DATES.has(raceDate);

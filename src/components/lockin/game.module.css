@@ -5,8 +5,8 @@
 .small { font-size: 13px; line-height: 1.65; color: var(--color-text-muted); }
 .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 26px; font-weight: 600; cursor: pointer; transition: background 160ms; }
 .primary { background: var(--color-signal-red); color: #08080a; }
-.primary:hover:not(:disabled) { background: #ff4a37; }
-.primary:disabled { background: #26262e; color: #a1a1aa; cursor: default; }
+.primary:hover:not(:disabled, [aria-disabled="true"]) { background: #ff4a37; }
+.primary:is(:disabled, [aria-disabled="true"]) { background: #26262e; color: #a1a1aa; cursor: default; }
 .secondary { min-height: 44px; padding: 0 18px; border: 1px solid var(--color-line-hi); color: var(--color-text-primary); }
 .secondary:hover { background: rgb(255 255 255 / 0.06); }
 
@@ -25,7 +25,7 @@
 .block b { font-family: var(--font-antonio); font-size: clamp(36px, 5vw, 68px); line-height: 1; }
 .block span { font-weight: 600; font-size: clamp(13px, 1.4vw, 17px); overflow: hidden; text-overflow: ellipsis; }
 .step:hover .block { background: #26262e; }
-.step[aria-pressed="true"] .block { background: #f4f4f5; color: #08080a; }
+.step[aria-current="true"] .block { background: #f4f4f5; color: #08080a; }
 
 .extras { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; background: #08080a; padding-top: 2px; }
 .extra, .margin { display: grid; align-content: center; gap: 4px; min-height: 84px; padding: 12px 16px; background: #1c1c22; border-left: 6px solid var(--team, #3f3f46); text-align: left; font-size: 14px; color: var(--color-text-secondary); }
@@ -33,10 +33,11 @@
 .extra:hover { background: #26262e; }
 .extra strong { font-family: var(--font-antonio); font-size: 24px; line-height: 1.15; color: var(--color-text-primary); animation: name-in 300ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes name-in { from { transform: translateX(-14px); opacity: 0; } }
-.extra[aria-pressed="true"] { background: #f4f4f5; color: #3f3f46; }
-.extra[aria-pressed="true"] strong { color: #08080a; }
+.extra[aria-current="true"] { background: #f4f4f5; color: #3f3f46; }
+.extra[aria-current="true"] strong { color: #08080a; }
 .margin input { width: 84px; min-height: 36px; background: transparent; border-bottom: 2px solid var(--color-line-hi); font-family: var(--font-antonio); font-weight: 700; font-size: 24px; color: var(--color-text-primary); }
-.margin input:focus { outline: none; border-color: var(--color-signal-red); }
+.margin input:focus { border-color: #f4f4f5; }
+.margin[data-invalid="true"] input { border-color: var(--color-signal-red); }
 
 .picker { padding: clamp(18px, 2.4vw, 32px); background: #141418; }
 .pickerHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
@@ -95,3 +96,36 @@
 @keyframes lane { from { transform: scaleX(0); } }
 .score { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(120px, 18vw, 240px); line-height: 0.9; letter-spacing: -0.05em; }
 @media (prefers-reduced-motion: reduce) { .figure img, .extra strong, .lane i, .board[data-locked="true"] .stage::after { animation: none; } .board[data-locked="true"] .stage::after { content: none; } }
+
+/* ── Panels and forms ─────────────────────────────────── */
+.panel { padding: clamp(18px, 2.4vw, 32px); background: #141418; }
+.form { display: grid; gap: 18px; justify-items: start; }
+.field { display: grid; gap: 8px; width: 100%; font-weight: 600; font-size: 15px; }
+.input { width: 100%; min-height: 52px; padding: 0 16px; background: #26262e; border-bottom: 3px solid #84848f; font-weight: 500; font-size: 18px; color: var(--color-text-primary); transition: border-color 160ms; }
+.input::placeholder { color: #a1a1aa; }
+.input:focus { border-color: var(--color-signal-red); }
+.codeInput { font-family: var(--font-jetbrains-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.codeInput::placeholder { font-family: var(--font-space-grotesk); letter-spacing: 0; text-transform: none; }
+.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.5; color: var(--color-text-secondary); cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; accent-color: var(--color-signal-red); }
+.plate { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; background: #f4f4f5; font-weight: 600; color: #08080a; cursor: pointer; transition: background 160ms; }
+.plate:hover:not(:disabled) { background: #d4d4d8; }
+.plate:disabled { background: #26262e; color: #a1a1aa; cursor: default; }
+.formStatus { min-height: 24px; font-size: 14px; color: var(--color-text-secondary); }
+.formStatus[data-error="true"] { color: #ff6b5c; }
+.link { text-decoration: underline; text-underline-offset: 4px; }
+.link:hover { color: var(--color-text-primary); }
+.inviteCode { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(44px, 5.4vw, 72px); line-height: 1.1; letter-spacing: 0.02em; overflow-wrap: anywhere; user-select: all; }
+
+.leagueRow { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 84px; padding: 14px 20px; background: #1c1c22; box-shadow: inset 5px 0 #3f3f46; transition: background 140ms, box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.leagueRow:hover { background: #26262e; box-shadow: inset 14px 0 var(--color-signal-red); }
+.leagueRow strong { min-width: 0; font-family: var(--font-antonio); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; overflow-wrap: anywhere; }
+.leagueRow span { flex: none; font-size: 15px; color: var(--color-text-secondary); }
+.leagueRow .panelDetail { flex: 0 1 auto; text-align: right; }
+
+/* The official classification of a round. */
+.result { display: grid; gap: 2px; margin-top: 18px; }
+.result > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 16px; background: #1c1c22; box-shadow: inset 5px 0 var(--team, #3f3f46); }
+.result dt { color: var(--color-text-secondary); }
+.result dd { font-family: var(--font-antonio); font-weight: 700; font-size: 24px; line-height: 1.1; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .leagueRow, .input, .plate { transition: none; } }

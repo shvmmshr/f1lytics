@@ -1,7 +1,7 @@
 /* Homepage scenes. The circuit is the one loud thing; everything around it stays quiet. */
 
 /* ── Hero ─────────────────────────────────────────────── */
-.hero { isolation: isolate; }
+.hero { position: relative; isolation: isolate; display: flex; flex-direction: column; overflow: hidden; background: var(--color-bg-ink); }
 .hero:not([data-running]) :global(.start-lights) span { animation-play-state: paused; }
 
 .stage { position: relative; z-index: -1; height: 66vw; max-height: 420px; margin-bottom: -24px; }
@@ -17,12 +17,31 @@
   margin-inline: auto;
   padding: 0 var(--page-gutter) 36px;
 }
+.heroTopAlone { padding-top: 40px; }
 
-.stageCaption { margin-top: 28px; max-width: 46ch; font-size: 13px; line-height: 1.6; color: var(--color-text-muted); }
+.eyebrow { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; font-size: 15px; line-height: 1.4; color: var(--color-text-secondary); }
+.eyebrow > :first-child { flex: none; }
+.headline { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(48px, 10.5vw, 148px); line-height: 0.88; letter-spacing: -0.04em; text-transform: uppercase; }
+.headlineOutlined { color: transparent; -webkit-text-stroke: 2px var(--color-text-primary); }
+.headlineStop { color: var(--color-signal-red); -webkit-text-stroke: 0; }
+/* A hair of space keeps the outlined digits off the line above. */
+.headlineClock { margin-top: 0.08em; font-variant-numeric: tabular-nums; color: transparent; -webkit-text-stroke: 2px var(--color-signal-red); }
+.clockLabel { display: block; margin: 12px 0 8px; font: 500 15px/1.4 var(--font-space-grotesk); letter-spacing: 0; text-transform: none; color: var(--color-text-secondary); -webkit-text-stroke: 0; }
+.heroText { max-width: 520px; margin-top: 28px; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.55; color: var(--color-text-secondary); }
+.heroButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
+.heroButton { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 8px 16px; font-weight: 600; text-align: center; background: var(--color-signal-red); color: #08080a; transition: background 160ms; }
+.heroButton:hover { background: #ff4a36; }
+.heroButtonQuiet { background: transparent; color: var(--color-text-primary); box-shadow: inset 0 0 0 1px #5c5c66; }
+.heroButtonQuiet:hover { background: rgb(255 255 255 / 0.07); }
+@media (min-width: 640px) { .heroButtons { display: flex; } .heroButton { padding-inline: 28px; } }
+
+.stageCaption { margin-top: 24px; max-width: 46ch; font-size: 14px; line-height: 1.6; color: var(--color-text-muted); }
 .stageCaption a { color: var(--color-text-secondary); text-decoration: underline; text-underline-offset: 4px; }
 .stageCaption a:hover { color: var(--color-text-primary); }
 
 @media (min-width: 1024px) {
+  /* Small enough that the clock ends before the circuit begins. */
+  .headline { font-size: clamp(84px, 8.8vw, 148px); }
   .stage { position: absolute; top: 0; right: 0; width: min(68%, 1240px); height: min(calc(100svh - 108px), 860px); max-height: none; margin: 0; }
   /* The headline sits over the far edge of the circuit; keep it readable there. */
   .stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #08080a 0%, rgb(8 8 10 / 0.55) 16%, transparent 38%); }
@@ -32,13 +51,49 @@
 .desk { border-top: 1px solid var(--color-line); background: var(--color-bg-ink); }
 .deskCards {
   display: grid;
-  gap: 16px;
+  gap: 40px clamp(32px, 5vw, 80px);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   align-items: start;
+  width: 100%;
   max-width: calc(var(--content-wide) + 2 * var(--page-gutter));
   margin-inline: auto;
-  padding: 24px var(--page-gutter) 32px;
+  padding: 36px var(--page-gutter) 48px;
 }
+.card { min-width: 0; }
+.cardNote { font-size: 14px; color: var(--color-text-secondary); }
+.cardTitle { margin-top: 4px; font-family: var(--font-antonio); font-weight: 700; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.1; letter-spacing: -0.02em; }
+.cardClock { margin-top: 10px; font-size: 20px; font-variant-numeric: tabular-nums; }
+.rows, .gridRows { margin: 16px 0 8px; }
+.gridRows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--color-line); }
+.row::before { content: ""; flex: none; width: 4px; height: 22px; background: var(--team); }
+.rowPlace { width: 1.4em; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.rowName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rowValue { margin-left: auto; font-variant-numeric: tabular-nums; }
+.viewButton { min-height: 44px; border-bottom: 2px solid transparent; color: var(--color-text-secondary); cursor: pointer; }
+.viewButton:hover { color: var(--color-text-primary); }
+.viewButton[aria-pressed="true"] { border-color: var(--color-signal-red); color: var(--color-text-primary); }
+.liveLink { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-bottom: 18px; padding: 8px 16px; font-weight: 600; background: var(--color-signal-red); color: #08080a; }
+.liveLink > :first-child::first-letter { text-transform: uppercase; }
+
+.progress { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 0 var(--page-gutter); border-top: 1px solid var(--color-line); font-size: 14px; color: var(--color-text-secondary); }
+.progress:hover { color: var(--color-text-primary); }
+.progressBars { display: flex; flex: 1; gap: 3px; }
+.progressBars span { flex: 1; height: 6px; background: #3f3f46; }
+.progressBars [data-sprint] { background: #8a6420; }
+.progressBars [data-state="done"] { background: var(--color-signal-red); }
+.progressBars [data-state="next"] { background: var(--color-text-primary); }
+
+/* ── News ─────────────────────────────────────────────── */
+.news { background: #0f0f12; border-top: 1px solid var(--color-line); }
+.newsList { display: grid; gap: 36px 24px; margin-top: clamp(28px, 4vw, 48px); }
+.newsImage { aspect-ratio: 16 / 9; margin-bottom: 14px; overflow: hidden; background: #1c1c22; }
+.newsImage img { width: 100%; height: 100%; object-fit: cover; }
+.newsItem h3 { font-size: 19px; font-weight: 600; line-height: 1.35; }
+.newsItem:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.newsItem p { margin-bottom: 4px; font-size: 14px; color: var(--color-text-muted); }
+.credits { padding: 20px var(--page-gutter); font-size: 13px; text-align: center; color: var(--color-text-muted); }
+@media (min-width: 640px) { .newsList { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ── Shared section type ──────────────────────────────── */
 .section { padding: clamp(64px, 9vw, 128px) var(--page-gutter); }

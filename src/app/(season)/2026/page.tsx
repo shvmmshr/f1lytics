@@ -35,7 +35,7 @@ export default async function SeasonArchivePage() {
           <div className={home.championCopy}>
             <h1 className={home.heading}>The {ARCHIVE_SEASON}<br />season</h1>
             <p className={home.lede} style={{ maxWidth: "44ch" }}>
-              {champion.firstName} {champion.lastName} won the title with {champion.points} points, {champion.points - runnerUp.points} clear of {runnerUp.lastName}. {review.constructors[0].name} won the constructors’ championship. Everything here is final.
+              {champion.firstName} {champion.lastName} won {champion.wins} races and the title with {champion.points} points, {champion.points - runnerUp.points} clear of {runnerUp.lastName}. {review.constructors[0].name} won the constructors’ championship. Everything here is final.
             </p>
           </div>
         </header>

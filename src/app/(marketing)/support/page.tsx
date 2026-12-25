@@ -9,7 +9,6 @@ export const metadata = createPageMetadata({
   title: "Support F1lytics",
   description,
   path: "/support",
-  imageEyebrow: "KEEP IT RUNNING",
 });
 
 const WAYS = [

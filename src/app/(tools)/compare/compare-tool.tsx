@@ -1,1146 +1,228 @@
 "use client";
 
-import { getTeamTextColor } from "@/lib/design/team-color";
-
-import { useSearchParams } from "next/navigation";
-import { parseComparisonSelection, type ComparisonSelection } from "@/lib/analytics/comparison-selection";
-import { trackInteraction } from "@/lib/analytics/events";
 import dynamic from "next/dynamic";
-import { DeferredPanel } from "@/components/shared/deferred-panel";
-import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
-import { DRIVER_LIST, TEAM_LIST, TEAMS } from "@/lib/constants";
-import type { Team } from "@/lib/constants";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/shared/broadcast-controls";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/shared/broadcast-controls";
-import {
-  F1,
-  Mono,
-  Brackets,
-  SectionHeader as BroadcastSectionHeader,
-  StatValue,
-} from "@/components/shared/broadcast";
-import type {
-  DriverStat,
-  ConstructorStat,
-  RecentFormEntry,
-} from "@/lib/analytics/comparison";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { DeferredPanel } from "@/components/shared/deferred-panel";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shared/broadcast-controls";
+import type { ConstructorStat, DriverStat, RecentFormEntry } from "@/lib/analytics/comparison";
+import { trackInteraction } from "@/lib/analytics/events";
+import type { Driver, Team } from "@/lib/constants";
+import { getTeamTextColor } from "@/lib/design/team-color";
+import type { Season } from "@/lib/season";
+import { getEntrants, parseSelection, type ComparisonSelection, type Entrants } from "./entrants";
+import styles from "./compare.module.css";
 
-function HeadToHeadDonut({ winsA, winsB, colorA, colorB, nameA, nameB }: { winsA: number; winsB: number; colorA: string; colorB: string; nameA: string; nameB: string }) {
-  const total = winsA + winsB;
-  return <div className="flex flex-col items-center gap-3"><div role="img" aria-label={`${nameA} ${winsA}, ${nameB} ${winsB} head-to-head finishes`} className="flex h-40 w-40 items-center justify-center rounded-full" style={{ background: total ? `conic-gradient(${colorA} ${winsA / total * 100}%, ${colorB} 0)` : F1.bg4 }}><div className="flex h-28 w-28 items-center justify-center rounded-full" style={{ background: F1.bg2 }}><StatValue size={26}>{total ? `${winsA}–${winsB}` : "—"}</StatValue></div></div><Mono style={{ color: F1.fg2, fontSize: 11 }}>H2H FINISHES</Mono></div>;
-}
 const PointsChart = dynamic(() => import("@/components/charts/comparison-charts").then((m) => m.PointsProgressionChart), { ssr: false });
-function PointsProgressionChart(props: React.ComponentProps<typeof PointsChart>) {
-  return <DeferredPanel height={224} label="Championship points progression"><PointsChart {...props} /></DeferredPanel>;
+
+const HEADING = "font-display text-3xl font-bold sm:text-4xl";
+const NEUTRAL = "#F4F4F5";
+const EMPTY_DRIVER: DriverStat = {
+  position: null, points: 0, wins: 0, podiums: 0, races: 0, bestFinish: null,
+  recentForm: [], pointsPerRace: [], raceHistory: [], qualifyingHistory: [], avgQualifying: null,
+};
+const EMPTY_TEAM: ConstructorStat = { position: null, points: 0, wins: 0, pointsPerRound: [] };
+
+type Update = (key: keyof ComparisonSelection, value: string) => void;
+type Paint = readonly [string, string];
+
+/** Bars and lines need to stand out on black, and teammates need two different ones. */
+function paints(a: string, b: string): Paint {
+  return [getTeamTextColor(a), a === b ? NEUTRAL : getTeamTextColor(b)];
+}
+
+type Stat =
+  | { kind: "total"; label: string; values: readonly [number, number] }
+  /** Lower is better, and null means there is nothing to compare. */
+  | { kind: "place"; label: string; values: readonly [number | null, number | null] };
+
+function StatRow({ stat, paint }: { stat: Stat; paint: Paint }) {
+  const [a, b] = stat.values;
+  const known = a !== null && b !== null;
+  const lead = !known || a === b ? 0 : (stat.kind === "place" ? a < b : a > b) ? -1 : 1;
+  const share = (value: number | null) => {
+    if (value === null || value <= 0) return 0;
+    if (stat.kind === "place") return known ? Math.min(a, b) / value : 0.5;
+    return value / Math.max(a ?? 0, b ?? 0, 1);
+  };
+  const show = (value: number | null) => value === null ? "—" : stat.kind === "place" ? `P${value}` : value;
+  return (
+    <div className={styles.stat}>
+      <dt>{stat.label}</dt>
+      <dd className={styles.value} data-ahead={lead === -1}>{show(a)}</dd>
+      <dd className={`${styles.value} ${styles.second}`} data-ahead={lead === 1}>{show(b)}</dd>
+      <dd className={styles.bars} aria-hidden>
+        {[a, b].map((value, i) => <span key={i}><i style={{ "--share": share(value), "--paint": paint[i] } as React.CSSProperties} /></span>)}
+      </dd>
+    </div>
+  );
+}
+
+function StatList({ stats, paint }: { stats: readonly Stat[]; paint: Paint }) {
+  return <dl className={styles.stats}>{stats.map((stat) => <StatRow key={stat.label} stat={stat} paint={paint} />)}</dl>;
+}
+
+function Picker({ label, value, exclude, options, onChange }: { label: string; value: string; exclude: string; options: readonly { id: string; name: string }[]; onChange: (id: string) => void }) {
+  return (
+    <div className="min-w-0">
+      <span className="mb-2 block text-sm text-text-secondary">{label}</span>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger aria-label={label} className="w-full border-line-hi bg-bg-secondary"><SelectValue /></SelectTrigger>
+        <SelectContent className="border-line-hi bg-bg-secondary">
+          {options.map((option) => <SelectItem key={option.id} value={option.id} disabled={option.id === exclude}>{option.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function RecentForm({ name, form, paint }: { name: string; form: readonly RecentFormEntry[]; paint: string }) {
+  return (
+    <div className="min-w-0">
+      <h3 className="mb-3 text-base text-text-secondary">{name}</h3>
+      {form.length === 0 ? <p className="text-sm text-text-muted">No races yet.</p> : (
+        <ol className={styles.form} style={{ "--paint": paint } as React.CSSProperties}>
+          {form.map((entry) => (
+            <li key={entry.round} data-podium={entry.position !== null && entry.position <= 3} title={entry.raceName}>
+              <b>{entry.position === null ? "DNF" : `P${entry.position}`}</b>
+              <span>{entry.raceName.replace(/ Grand Prix.*$/, "")}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function Progression(props: React.ComponentProps<typeof PointsChart>) {
+  return (
+    <section>
+      <h2 className={HEADING}>Points through the season</h2>
+      <div className="mt-6"><DeferredPanel height={224} label="Championship points progression"><PointsChart {...props} /></DeferredPanel></div>
+    </section>
+  );
+}
+
+function Facts({ title, rows }: { title: string; rows: readonly (readonly [string, string | number])[] }) {
+  return (
+    <div className="border-t border-line-hi pt-5">
+      <h3 className="mb-4 font-display text-2xl font-bold">{title}</h3>
+      <dl className={styles.facts}>{rows.map(([label, value]) => <div key={label} className="contents"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </div>
+  );
+}
+
+const birthday = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Races both finished: who was ahead more often. */
+function headToHead(a: DriverStat, b: DriverStat): [number, number] {
+  const positions = new Map(a.raceHistory.map((race) => [race.round, race.position]));
+  const wins: [number, number] = [0, 0];
+  for (const { round, position } of b.raceHistory) {
+    const other = positions.get(round) ?? null;
+    if (other === null || position === null || other === position) continue;
+    wins[other < position ? 0 : 1]++;
+  }
+  return wins;
+}
+
+function DriverComparison({ stats, pair, entrants, update }: { stats: Record<string, DriverStat>; pair: readonly [Driver, Driver]; entrants: Entrants; update: Update }) {
+  const [a, b] = pair;
+  const teams = [entrants.teamOf(a), entrants.teamOf(b)] as const;
+  const paint = paints(teams[0].color, teams[1].color);
+  const statA = stats[a.abbreviation] ?? EMPTY_DRIVER;
+  const statB = stats[b.abbreviation] ?? EMPTY_DRIVER;
+  const h2h = useMemo(() => headToHead(statA, statB), [statA, statB]);
+  const options = entrants.drivers.map((driver) => ({ id: driver.id, name: `${driver.firstName} ${driver.lastName}` }));
+  return (
+    <div className="space-y-14">
+      <div>
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-6">
+          <Picker label="First driver" value={a.id} exclude={b.id} options={options} onChange={(id) => update("driverA", id)} />
+          <Picker label="Second driver" value={b.id} exclude={a.id} options={options} onChange={(id) => update("driverB", id)} />
+        </div>
+        <div className={styles.faceoff}>
+          {pair.map((driver, i) => (
+            <div key={driver.id} className={styles.side} style={{ "--team": teams[i].color } as React.CSSProperties}>
+              <Image src={driver.image} alt="" width={300} height={862} sizes="(max-width: 640px) 150px, 300px" className={styles.portrait} />
+              <h2 className={styles.name}>{driver.lastName}</h2>
+              <p className={styles.under}>{teams[i].name}<br />Car {driver.number}</p>
+            </div>
+          ))}
+        </div>
+        <StatList paint={paint} stats={[
+          { kind: "place", label: "Championship", values: [statA.position, statB.position] },
+          { kind: "total", label: "Points", values: [statA.points, statB.points] },
+          { kind: "total", label: "Finished ahead", values: h2h },
+          { kind: "total", label: "Wins", values: [statA.wins, statB.wins] },
+          { kind: "total", label: "Podiums", values: [statA.podiums, statB.podiums] },
+          { kind: "place", label: "Best finish", values: [statA.bestFinish, statB.bestFinish] },
+          { kind: "place", label: "Average qualifying", values: [statA.avgQualifying, statB.avgQualifying] },
+          { kind: "total", label: "Races", values: [statA.races, statB.races] },
+        ]} />
+      </div>
+      <section>
+        <h2 className={HEADING}>Last five races</h2>
+        <div className="mt-6 grid gap-8 lg:grid-cols-2">
+          <RecentForm name={a.lastName} form={statA.recentForm} paint={paint[0]} />
+          <RecentForm name={b.lastName} form={statB.recentForm} paint={paint[1]} />
+        </div>
+      </section>
+      <Progression dataA={statA.pointsPerRace} dataB={statB.pointsPerRace} colorA={paint[0]} colorB={paint[1]} nameA={a.lastName} nameB={b.lastName} />
+      <div className="grid gap-10 md:grid-cols-2">
+        {pair.map((driver, i) => <Facts key={driver.id} title={`${driver.firstName} ${driver.lastName}`} rows={[["Nationality", driver.nationality], ["Born", birthday.format(new Date(`${driver.dateOfBirth}T00:00:00Z`))], ["Team", teams[i].name], ["Engine", teams[i].engine]]} />)}
+      </div>
+    </div>
+  );
+}
+
+function TeamComparison({ stats, pair, entrants, update }: { stats: Record<string, ConstructorStat>; pair: readonly [Team, Team]; entrants: Entrants; update: Update }) {
+  const [a, b] = pair;
+  const paint = paints(a.color, b.color);
+  const statA = stats[a.id] ?? EMPTY_TEAM;
+  const statB = stats[b.id] ?? EMPTY_TEAM;
+  return (
+    <div className="space-y-14">
+      <div>
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-6">
+          <Picker label="First team" value={a.id} exclude={b.id} options={entrants.teams} onChange={(id) => update("teamA", id)} />
+          <Picker label="Second team" value={b.id} exclude={a.id} options={entrants.teams} onChange={(id) => update("teamB", id)} />
+        </div>
+        <div className={styles.faceoff}>
+          {pair.map((team) => (
+            <div key={team.id} className={styles.side} style={{ "--team": team.color } as React.CSSProperties}>
+              <Image src={team.logo} alt="" width={170} height={170} className={styles.logo} />
+              <h2 className={styles.name}>{team.name}</h2>
+              <p className={styles.under}>{entrants.driversOf(team).map((driver) => driver.lastName).join(", ")}</p>
+            </div>
+          ))}
+        </div>
+        <StatList paint={paint} stats={[
+          { kind: "place", label: "Championship", values: [statA.position, statB.position] },
+          { kind: "total", label: "Points", values: [statA.points, statB.points] },
+          { kind: "total", label: "Wins", values: [statA.wins, statB.wins] },
+        ]} />
+      </div>
+      <Progression dataA={statA.pointsPerRound} dataB={statB.pointsPerRound} colorA={paint[0]} colorB={paint[1]} nameA={a.name} nameB={b.name} />
+      <div className="grid gap-10 md:grid-cols-2">
+        {pair.map((team) => <Facts key={team.id} title={team.name} rows={[["Full name", team.fullName], ["Engine", team.engine], ["Base", team.base], ["Principal", team.principal]]} />)}
+      </div>
+    </div>
+  );
 }
 
 interface CompareToolProps {
+  /** The season the statistics belong to; it decides who can be compared. */
+  season: Season;
   driverStats: Record<string, DriverStat>;
   constructorStats: Record<string, ConstructorStat>;
 }
 
-/* ── Broadcast frame: sharp-edged container with corner brackets ── */
-function BroadcastFrame({
-  children,
-  className,
-  padding = 24,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  padding?: number;
-}) {
-  return (
-    <div
-      className={`relative ${className ?? ""}`}
-      style={{
-        background: F1.bg2,
-        border: `1px solid ${F1.line}`,
-        padding,
-      }}
-    >
-      <Brackets color={F1.fg4} size={10} />
-      {children}
-    </div>
-  );
-}
-
-/* ── Comparison Bar — mirrored, sharp edges, ★ winner ── */
-
-function CompareBar({
-  label,
-  valueA,
-  valueB,
-  colorA,
-  colorB,
-  format = "number",
-  lowerIsBetter = false,
-}: {
-  label: string;
-  valueA: number;
-  valueB: number;
-  colorA: string;
-  colorB: string;
-  format?: "number" | "position";
-  lowerIsBetter?: boolean;
-}) {
-  // For lower-is-better metrics (positions), 0 is the "no data" sentinel —
-  // e.g. a rookie with no qualifying history. Never award a win against
-  // missing data, and don't draw a full "winning" bar for the side that
-  // merely has a value.
-  const missingA = lowerIsBetter && valueA <= 0;
-  const missingB = lowerIsBetter && valueB <= 0;
-  const comparable = !missingA && !missingB;
-
-  let pctA: number;
-  let pctB: number;
-  if (lowerIsBetter) {
-    if (comparable) {
-      const invA = 1 / valueA;
-      const invB = 1 / valueB;
-      const maxInv = Math.max(invA, invB);
-      pctA = (invA / maxInv) * 100;
-      pctB = (invB / maxInv) * 100;
-    } else {
-      // One side has no data: show a dim half-bar for the side that does,
-      // signalling "value exists" without claiming superiority.
-      pctA = missingA ? 0 : 50;
-      pctB = missingB ? 0 : 50;
-    }
-  } else {
-    const max = Math.max(valueA, valueB, 1);
-    pctA = (valueA / max) * 100;
-    pctB = (valueB / max) * 100;
-  }
-
-  const aWins = comparable && (lowerIsBetter ? valueA < valueB : valueA > valueB);
-  const bWins = comparable && (lowerIsBetter ? valueB < valueA : valueB > valueA);
-
-  const displayA = format === "position" ? (valueA > 0 ? `P${valueA}` : "—") : valueA;
-  const displayB = format === "position" ? (valueB > 0 ? `P${valueB}` : "—") : valueB;
-
-  return (
-    <div style={{ padding: "14px 0" }}>
-      <div className="flex justify-center">
-        <Mono
-          style={{
-            fontSize: 11,
-            color: F1.fg3,
-            letterSpacing: "0.24em",
-            marginBottom: 10,
-          }}
-        >
-          {label}
-        </Mono>
-      </div>
-      <div className="flex items-center" style={{ gap: 12 }}>
-        {/* Left value */}
-        <div
-          className="flex items-center gap-1.5 justify-end"
-          style={{ width: 56 }}
-        >
-          {aWins && (
-            <span style={{ color: getTeamTextColor(colorA), fontSize: 11 }} aria-hidden>
-              ★
-            </span>
-          )}
-          <Mono
-            style={{
-              fontSize: 18,
-              fontWeight: 700,
-              color: aWins ? getTeamTextColor(colorA) : F1.fg3,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {displayA}
-          </Mono>
-        </div>
-
-        {/* Bars (mirrored) */}
-        <div className="flex flex-1 gap-px">
-          <div
-            className="flex flex-1 justify-end"
-            style={{ height: 10, background: F1.bg3 }}
-          >
-            <div
-              style={{
-                height: "100%",
-                width: `${pctA}%`,
-                background: colorA,
-                opacity: aWins ? 1 : 0.4,
-                transition: "width 400ms ease",
-              }}
-            />
-          </div>
-          <div
-            className="flex flex-1"
-            style={{ height: 10, background: F1.bg3 }}
-          >
-            <div
-              style={{
-                height: "100%",
-                width: `${pctB}%`,
-                background: colorB,
-                opacity: bWins ? 1 : 0.4,
-                transition: "width 400ms ease",
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Right value */}
-        <div className="flex items-center gap-1.5" style={{ width: 56 }}>
-          <Mono
-            style={{
-              fontSize: 18,
-              fontWeight: 700,
-              color: bWins ? getTeamTextColor(colorB) : F1.fg3,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {displayB}
-          </Mono>
-          {bWins && (
-            <span style={{ color: getTeamTextColor(colorB), fontSize: 11 }} aria-hidden>
-              ★
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Recent Form Chips ── */
-
-function RecentFormChips({ form }: { form: RecentFormEntry[] }) {
-  if (form.length === 0) {
-    return (
-      <Mono style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.14em" }}>
-        NO DATA
-      </Mono>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      {form.map((entry) => {
-        let bgColor: string;
-        let label: string;
-
-        if (entry.position === null) {
-          bgColor = F1.red;
-          label = "DNF";
-        } else if (entry.position <= 3) {
-          bgColor = F1.green;
-          label = `P${entry.position}`;
-        } else if (entry.position <= 10) {
-          bgColor = F1.amber;
-          label = `P${entry.position}`;
-        } else {
-          bgColor = F1.fg4;
-          label = `P${entry.position}`;
-        }
-
-        return (
-          <span
-            key={entry.round}
-            className="inline-flex items-center justify-center font-mono"
-            style={{
-              minWidth: 40,
-              height: 24,
-              padding: "0 6px",
-              background: bgColor,
-              color: F1.ink,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: "0.04em",
-            }}
-            title={entry.raceName}
-          >
-            {label}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ── Head-to-Head Donut ── */
-
-/* ── Selectors ── */
-
-function DriverSelector({
-  value,
-  onChange,
-  exclude,
-  side,
-}: {
-  value: string;
-  onChange: (id: string) => void;
-  exclude?: string;
-  side: "A" | "B";
-}) {
-  return (
-    <div>
-      <Mono
-        style={{
-          fontSize: 11,
-          color: F1.fg3,
-          letterSpacing: "0.24em",
-          marginBottom: 6,
-          display: "block",
-        }}
-      >
-        DRIVER {side}
-      </Mono>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger
-          aria-label={`Choose driver ${side}`}
-          className="w-full font-mono"
-          style={{
-            background: F1.bg2,
-            border: `1px solid ${F1.line}`,
-              color: F1.fg,
-            fontSize: 12,
-            letterSpacing: "0.06em",
-            height: 44,
-          }}
-        >
-          <SelectValue placeholder="Select driver" />
-        </SelectTrigger>
-        <SelectContent
-          style={{
-            background: F1.bg2,
-            border: `1px solid ${F1.line}`,
-            }}
-        >
-          {DRIVER_LIST.map((d) => (
-            <SelectItem key={d.id} value={d.id} disabled={d.id === exclude}>
-              {d.firstName} {d.lastName}
-              {TEAMS[d.teamId] ? `, ${TEAMS[d.teamId].name}` : ""}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-function TeamSelector({
-  value,
-  onChange,
-  exclude,
-  side,
-}: {
-  value: string;
-  onChange: (id: string) => void;
-  exclude?: string;
-  side: "A" | "B";
-}) {
-  return (
-    <div>
-      <Mono
-        style={{
-          fontSize: 11,
-          color: F1.fg3,
-          letterSpacing: "0.24em",
-          marginBottom: 6,
-          display: "block",
-        }}
-      >
-        TEAM {side}
-      </Mono>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger
-          aria-label={`Choose team ${side}`}
-          className="w-full font-mono"
-          style={{
-            background: F1.bg2,
-            border: `1px solid ${F1.line}`,
-              color: F1.fg,
-            fontSize: 12,
-            letterSpacing: "0.06em",
-            height: 44,
-          }}
-        >
-          <SelectValue placeholder="Select team" />
-        </SelectTrigger>
-        <SelectContent
-          style={{
-            background: F1.bg2,
-            border: `1px solid ${F1.line}`,
-            }}
-        >
-          {TEAM_LIST.map((t) => (
-            <SelectItem key={t.id} value={t.id} disabled={t.id === exclude}>
-              {t.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-/* ── VS hero ── */
-
-function VsHero({
-  side,
-  color,
-  number,
-  imageSrc,
-  imageAlt,
-  primaryName,
-  secondaryName,
-}: {
-  side: "A" | "B";
-  color: string;
-  number: string | number;
-  imageSrc: string;
-  imageAlt: string;
-  primaryName: string;
-  secondaryName?: string;
-}) {
-  const isLeft = side === "A";
-  return (
-    <div
-      className="relative overflow-hidden"
-      style={{
-        background: isLeft
-          ? `linear-gradient(110deg, ${color}55 0%, ${color}10 50%, transparent 80%), ${F1.bg}`
-          : `linear-gradient(-110deg, ${color}55 0%, ${color}10 50%, transparent 80%), ${F1.bg}`,
-        borderTop: `2px solid ${color}`,
-        minHeight: 240,
-        padding: 24,
-      }}
-    >
-      {/* Giant number watermark */}
-      <div
-        aria-hidden
-        className="font-display absolute pointer-events-none select-none"
-        style={{
-          [isLeft ? "left" : "right"]: -20,
-          top: -40,
-          fontSize: 280,
-          fontWeight: 700,
-          lineHeight: 0.8,
-          color,
-          opacity: 0.18,
-          letterSpacing: "-0.06em",
-        }}
-      >
-        {number}
-      </div>
-
-      <div
-        className={`relative flex items-end gap-4 h-full ${isLeft ? "" : "flex-row-reverse text-right"}`}
-        style={{ minHeight: 200 }}
-      >
-        <div
-          className="relative shrink-0"
-          style={{
-            width: 100,
-            height: 130,
-            background: F1.bg2,
-            border: `1px solid ${F1.line}`,
-            overflow: "hidden",
-          }}
-        >
-          <Image
-            src={imageSrc}
-            alt={imageAlt}
-            fill
-            className="object-cover object-top"
-            sizes="100px"
-          />
-        </div>
-        <div className={`min-w-0 flex-1 ${isLeft ? "" : "flex flex-col items-end"}`}>
-          {secondaryName && (
-            <div
-              className="font-display"
-              style={{
-                fontSize: 16,
-                color: F1.fg2,
-                fontWeight: 500,
-                letterSpacing: "-0.01em",
-                lineHeight: 1,
-              }}
-            >
-              {secondaryName.toUpperCase()}
-            </div>
-          )}
-          <div
-            className="font-display"
-            style={{
-              fontSize: "clamp(36px, 5vw, 56px)",
-              fontWeight: 700,
-              letterSpacing: "-0.04em",
-              lineHeight: 0.9,
-              marginTop: 4,
-              color: F1.fg,
-            }}
-          >
-            {primaryName.toUpperCase()}
-            <span style={{ color }}>.</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Driver Comparison ── */
-
-const emptyDriverStat: DriverStat = {
-  position: null,
-  points: 0,
-  wins: 0,
-  podiums: 0,
-  races: 0,
-  bestFinish: null,
-  recentForm: [],
-  pointsPerRace: [],
-  raceHistory: [],
-  qualifyingHistory: [],
-  avgQualifying: null,
-};
-
-function DriverComparison({ stats, selection, update }: { stats: Record<string, DriverStat>; selection: ComparisonSelection; update: (key: keyof ComparisonSelection, value: string) => void }) {
-  const { driverA, driverB } = selection;
-  const setDriverA = (id: string) => update("driverA", id);
-  const setDriverB = (id: string) => update("driverB", id);
-
-  const selectedA = DRIVER_LIST.find((d) => d.id === driverA)!;
-  const selectedB = DRIVER_LIST.find((d) => d.id === driverB)!;
-  const teamA = TEAMS[selectedA.teamId];
-  const teamB = TEAMS[selectedB.teamId];
-
-  const statA = stats[selectedA.abbreviation] ?? emptyDriverStat;
-  const statB = stats[selectedB.abbreviation] ?? emptyDriverStat;
-
-  const h2h = useMemo(() => {
-    let winsA = 0;
-    let winsB = 0;
-    const historyA = new Map(statA.raceHistory.map((r) => [r.round, r.position]));
-    for (const entry of statB.raceHistory) {
-      const posA = historyA.get(entry.round);
-      const posB = entry.position;
-      if (posA !== undefined && posA !== null && posB !== null) {
-        if (posA < posB) winsA++;
-        else if (posB < posA) winsB++;
-      }
-    }
-    return { winsA, winsB };
-  }, [statA.raceHistory, statB.raceHistory]);
-
-  return (
-    <div className="space-y-6">
-      {/* Selectors */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <DriverSelector value={driverA} onChange={setDriverA} exclude={driverB} side="A" />
-        <DriverSelector value={driverB} onChange={setDriverB} exclude={driverA} side="B" />
-      </div>
-
-      {/* VS hero — 1fr / 100px / 1fr */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)]"
-        style={{
-          background: F1.line,
-          gap: 1,
-          border: `1px solid ${F1.line}`,
-        }}
-      >
-        <VsHero
-          side="A"
-          color={teamA.color}
-          number={selectedA.number}
-          imageSrc={selectedA.image}
-          imageAlt={selectedA.lastName}
-          primaryName={selectedA.lastName}
-          secondaryName={selectedA.firstName}
-        />
-        <div
-          className="flex items-center justify-center"
-          style={{ background: F1.bg }}
-        >
-          <span
-            className="font-display"
-            style={{
-              fontSize: 90,
-              fontWeight: 700,
-              letterSpacing: "-0.06em",
-              color: F1.red,
-              lineHeight: 1,
-            }}
-          >
-            VS
-          </span>
-        </div>
-        <VsHero
-          side="B"
-          color={teamB.color}
-          number={selectedB.number}
-          imageSrc={selectedB.image}
-          imageAlt={selectedB.lastName}
-          primaryName={selectedB.lastName}
-          secondaryName={selectedB.firstName}
-        />
-      </div>
-
-      {/* Season Overview */}
-      <BroadcastFrame padding={24}>
-        <BroadcastSectionHeader label="SEASON OVERVIEW" />
-        <div className="mt-4">
-          <CompareBar
-            label="CHAMPIONSHIP"
-            valueA={statA.position ?? 0}
-            valueB={statB.position ?? 0}
-            colorA={teamA.color}
-            colorB={teamB.color}
-            format="position"
-            lowerIsBetter
-          />
-          <CompareBar
-            label="POINTS"
-            valueA={statA.points}
-            valueB={statB.points}
-            colorA={teamA.color}
-            colorB={teamB.color}
-          />
-          <CompareBar
-            label="WINS"
-            valueA={statA.wins}
-            valueB={statB.wins}
-            colorA={teamA.color}
-            colorB={teamB.color}
-          />
-          <CompareBar
-            label="PODIUMS"
-            valueA={statA.podiums}
-            valueB={statB.podiums}
-            colorA={teamA.color}
-            colorB={teamB.color}
-          />
-          <CompareBar
-            label="RACES"
-            valueA={statA.races}
-            valueB={statB.races}
-            colorA={teamA.color}
-            colorB={teamB.color}
-          />
-          <CompareBar
-            label="BEST FINISH"
-            valueA={statA.bestFinish ?? 0}
-            valueB={statB.bestFinish ?? 0}
-            colorA={teamA.color}
-            colorB={teamB.color}
-            format="position"
-            lowerIsBetter
-          />
-        </div>
-      </BroadcastFrame>
-
-      {/* Form & Trends */}
-      <BroadcastFrame padding={24}>
-        <BroadcastSectionHeader label="FORM & TRENDS" />
-
-        <div className="mt-5">
-          <Mono
-            style={{
-              fontSize: 11,
-              color: F1.fg3,
-              letterSpacing: "0.24em",
-              display: "block",
-              textAlign: "center",
-              marginBottom: 12,
-            }}
-          >
-            LAST 5 RACES
-          </Mono>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col items-center gap-2">
-              <Mono
-                style={{
-                  fontSize: 10,
-                  color: F1.fg2,
-                  fontWeight: 700,
-                  letterSpacing: "0.14em",
-                }}
-              >
-                {selectedA.lastName.toUpperCase()}
-              </Mono>
-              <RecentFormChips form={statA.recentForm} />
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <Mono
-                style={{
-                  fontSize: 10,
-                  color: F1.fg2,
-                  fontWeight: 700,
-                  letterSpacing: "0.14em",
-                }}
-              >
-                {selectedB.lastName.toUpperCase()}
-              </Mono>
-              <RecentFormChips form={statB.recentForm} />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <Mono
-            style={{
-              fontSize: 11,
-              color: F1.fg3,
-              letterSpacing: "0.24em",
-              display: "block",
-              textAlign: "center",
-              marginBottom: 12,
-            }}
-          >
-            POINTS PROGRESSION
-          </Mono>
-          <PointsProgressionChart
-            dataA={statA.pointsPerRace}
-            dataB={statB.pointsPerRace}
-            colorA={teamA.color}
-            colorB={teamB.color}
-            nameA={selectedA.lastName}
-            nameB={selectedB.lastName}
-          />
-        </div>
-      </BroadcastFrame>
-
-      {/* Head-to-Head */}
-      <BroadcastFrame padding={24}>
-        <BroadcastSectionHeader label="HEAD‑TO‑HEAD" />
-        <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-2 mt-5">
-          <HeadToHeadDonut
-            winsA={h2h.winsA}
-            winsB={h2h.winsB}
-            colorA={teamA.color}
-            colorB={teamB.color}
-            nameA={selectedA.lastName}
-            nameB={selectedB.lastName}
-          />
-          <div>
-            <CompareBar
-              label="AVG QUALIFYING POSITION"
-              valueA={statA.avgQualifying ?? 0}
-              valueB={statB.avgQualifying ?? 0}
-              colorA={teamA.color}
-              colorB={teamB.color}
-              format="position"
-              lowerIsBetter
-            />
-          </div>
-        </div>
-      </BroadcastFrame>
-
-      {/* Profile cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {[
-          { driver: selectedA, stat: statA },
-          { driver: selectedB, stat: statB },
-        ].map(({ driver, stat }) => {
-          const team = TEAMS[driver.teamId];
-          return (
-            <div
-              key={driver.id}
-              style={{
-                background: F1.bg2,
-                border: `1px solid ${F1.line}`,
-                borderTop: `2px solid ${team.color}`,
-              }}
-            >
-              {[
-                { label: "NUMBER", value: `#${driver.number}` },
-                { label: "NATIONALITY", value: driver.nationality },
-                { label: "DATE OF BIRTH", value: driver.dateOfBirth },
-                { label: "TEAM", value: team.name },
-                { label: "ENGINE", value: team.engine },
-                { label: "POINTS", value: stat.points },
-              ].map((row, i, arr) => (
-                <div
-                  key={row.label}
-                  className="flex items-center justify-between gap-3"
-                  style={{
-                    padding: "10px 18px",
-                    borderBottom:
-                      i < arr.length - 1 ? `1px solid ${F1.line}` : "none",
-                  }}
-                >
-                  <Mono
-                    className="shrink-0"
-                    style={{
-                      fontSize: 10,
-                      color: F1.fg3,
-                      letterSpacing: "0.18em",
-                    }}
-                  >
-                    {row.label}
-                  </Mono>
-                  <Mono
-                    className="truncate"
-                    style={{
-                      fontSize: 12,
-                      color: F1.fg,
-                      textAlign: "right",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {row.value}
-                  </Mono>
-                </div>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ── Team Comparison ── */
-
-function getConstructorStat(team: Team, stats: Record<string, ConstructorStat>): ConstructorStat {
-  // Stats are now keyed by f1lytics team id (see compare/page.tsx), so this is a
-  // direct lookup — no fragile name-substring matching.
-  return stats[team.id] ?? { position: null, points: 0, wins: 0, pointsPerRound: [] };
-}
-
-function TeamVsHero({
-  side,
-  team,
-}: {
-  side: "A" | "B";
-  team: Team;
-}) {
-  const isLeft = side === "A";
-  const number = team.id.slice(0, 3).toUpperCase();
-  return (
-    <div
-      className="relative overflow-hidden"
-      style={{
-        background: isLeft
-          ? `linear-gradient(110deg, ${team.color}55 0%, ${team.color}10 50%, transparent 80%), ${F1.bg}`
-          : `linear-gradient(-110deg, ${team.color}55 0%, ${team.color}10 50%, transparent 80%), ${F1.bg}`,
-        borderTop: `2px solid ${team.color}`,
-        minHeight: 200,
-        padding: 24,
-      }}
-    >
-      <div
-        aria-hidden
-        className="font-display absolute pointer-events-none select-none"
-        style={{
-          [isLeft ? "left" : "right"]: -10,
-          bottom: -50,
-          fontSize: 200,
-          fontWeight: 700,
-          lineHeight: 0.8,
-          color: team.color,
-          opacity: 0.16,
-          letterSpacing: "-0.06em",
-        }}
-      >
-        {number}
-      </div>
-      <div
-        className={`relative flex items-end gap-4 h-full ${isLeft ? "" : "flex-row-reverse text-right"}`}
-        style={{ minHeight: 152 }}
-      >
-        <div
-          className="shrink-0 flex items-center justify-center"
-          style={{
-            width: 80,
-            height: 80,
-            background: F1.bg2,
-            border: `1px solid ${F1.line}`,
-            padding: 14,
-          }}
-        >
-          <Image
-            src={team.logo}
-            alt={team.name}
-            width={48}
-            height={48}
-            className="object-contain"
-          />
-        </div>
-        <div className={`min-w-0 flex-1 ${isLeft ? "" : "flex flex-col items-end"}`}>
-          <div
-            className="font-display"
-            style={{
-              fontSize: "clamp(28px, 4vw, 44px)",
-              fontWeight: 700,
-              letterSpacing: "-0.03em",
-              lineHeight: 0.9,
-              color: F1.fg,
-            }}
-          >
-            {team.name.toUpperCase()}
-            <span style={{ color: team.color }}>.</span>
-          </div>
-          <Mono
-            style={{
-              fontSize: 10,
-              color: F1.fg3,
-              letterSpacing: "0.18em",
-              marginTop: 6,
-            }}
-          >
-            {team.engine.toUpperCase()}
-          </Mono>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TeamComparison({ stats, selection, update }: { stats: Record<string, ConstructorStat>; selection: ComparisonSelection; update: (key: keyof ComparisonSelection, value: string) => void }) {
-  const { teamA, teamB } = selection;
-  const setTeamA = (id: string) => update("teamA", id);
-  const setTeamB = (id: string) => update("teamB", id);
-
-  const selectedA = TEAM_LIST.find((t) => t.id === teamA)!;
-  const selectedB = TEAM_LIST.find((t) => t.id === teamB)!;
-
-  const statA = getConstructorStat(selectedA, stats);
-  const statB = getConstructorStat(selectedB, stats);
-
-  const driversA = selectedA.drivers
-    .map((id) => DRIVER_LIST.find((d) => d.id === id)!)
-    .filter(Boolean);
-  const driversB = selectedB.drivers
-    .map((id) => DRIVER_LIST.find((d) => d.id === id)!)
-    .filter(Boolean);
-
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TeamSelector value={teamA} onChange={setTeamA} exclude={teamB} side="A" />
-        <TeamSelector value={teamB} onChange={setTeamB} exclude={teamA} side="B" />
-      </div>
-
-      {/* VS hero */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)]"
-        style={{
-          background: F1.line,
-          gap: 1,
-          border: `1px solid ${F1.line}`,
-        }}
-      >
-        <TeamVsHero side="A" team={selectedA} />
-        <div
-          className="flex items-center justify-center"
-          style={{ background: F1.bg }}
-        >
-          <span
-            className="font-display"
-            style={{
-              fontSize: 90,
-              fontWeight: 700,
-              letterSpacing: "-0.06em",
-              color: F1.red,
-              lineHeight: 1,
-            }}
-          >
-            VS
-          </span>
-        </div>
-        <TeamVsHero side="B" team={selectedB} />
-      </div>
-
-      {/* Stats */}
-      <BroadcastFrame padding={24}>
-        <BroadcastSectionHeader label="CONSTRUCTOR STATS" />
-        <div className="mt-4">
-          <CompareBar
-            label="CHAMPIONSHIP"
-            valueA={statA.position ?? 0}
-            valueB={statB.position ?? 0}
-            colorA={selectedA.color}
-            colorB={selectedB.color}
-            format="position"
-            lowerIsBetter
-          />
-          <CompareBar
-            label="POINTS"
-            valueA={statA.points}
-            valueB={statB.points}
-            colorA={selectedA.color}
-            colorB={selectedB.color}
-          />
-          <CompareBar
-            label="WINS"
-            valueA={statA.wins}
-            valueB={statB.wins}
-            colorA={selectedA.color}
-            colorB={selectedB.color}
-          />
-        </div>
-      </BroadcastFrame>
-
-      {/* Points progression */}
-      <BroadcastFrame padding={24}>
-        <BroadcastSectionHeader label="POINTS PROGRESSION" />
-        <div className="mt-5">
-          <PointsProgressionChart
-            dataA={statA.pointsPerRound}
-            dataB={statB.pointsPerRound}
-            colorA={selectedA.color}
-            colorB={selectedB.color}
-            nameA={selectedA.name}
-            nameB={selectedB.name}
-          />
-        </div>
-      </BroadcastFrame>
-
-      {/* Profile cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {[
-          { team: selectedA, stat: statA, drivers: driversA },
-          { team: selectedB, stat: statB, drivers: driversB },
-        ].map(({ team, stat, drivers }) => (
-          <div
-            key={team.id}
-            style={{
-              background: F1.bg2,
-              border: `1px solid ${F1.line}`,
-              borderTop: `2px solid ${team.color}`,
-            }}
-          >
-            {[
-              { label: "FULL NAME", value: team.fullName },
-              { label: "ENGINE", value: team.engine },
-              { label: "BASE", value: team.base },
-              { label: "PRINCIPAL", value: team.principal },
-              { label: "POINTS", value: stat.points },
-            ].map((row, i, arr) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between gap-3"
-                style={{
-                  padding: "10px 18px",
-                  borderBottom:
-                    i < arr.length - 1 ? `1px solid ${F1.line}` : "none",
-                }}
-              >
-                <Mono
-                  className="shrink-0"
-                  style={{
-                    fontSize: 10,
-                    color: F1.fg3,
-                    letterSpacing: "0.18em",
-                  }}
-                >
-                  {row.label}
-                </Mono>
-                <Mono
-                  className="truncate"
-                  style={{
-                    fontSize: 12,
-                    color: F1.fg,
-                    textAlign: "right",
-                  }}
-                >
-                  {row.value}
-                </Mono>
-              </div>
-            ))}
-
-            <div
-              style={{
-                padding: 16,
-                borderTop: `1px solid ${F1.line}`,
-              }}
-            >
-              <Mono
-                style={{
-                  fontSize: 11,
-                  color: F1.fg3,
-                  letterSpacing: "0.24em",
-                  display: "block",
-                  marginBottom: 10,
-                }}
-              >
-                LINEUP
-              </Mono>
-              <div className="flex gap-2">
-                {drivers.map((d) => (
-                  <div
-                    key={d.id}
-                    className="flex flex-1 items-center gap-2"
-                    style={{
-                      background: F1.bg3,
-                      border: `1px solid ${F1.line}`,
-                      padding: "8px 10px",
-                    }}
-                  >
-                    <div
-                      className="relative shrink-0 overflow-hidden"
-                      style={{
-                        width: 28,
-                        height: 28,
-                        background: F1.bg,
-                        border: `1px solid ${F1.line}`,
-                      }}
-                    >
-                      <Image
-                        src={d.image}
-                        alt={d.lastName}
-                        fill
-                        sizes="28px"
-                        className="object-cover object-top"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <Mono
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: F1.fg,
-                          letterSpacing: "0.04em",
-                          display: "block",
-                        }}
-                      >
-                        {d.lastName.toUpperCase()}
-                      </Mono>
-                      <Mono
-                        style={{
-                          fontSize: 11,
-                          color: F1.fg3,
-                          letterSpacing: "0.14em",
-                        }}
-                      >
-                        #{d.number}
-                      </Mono>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ── Main ── */
-
-export function CompareTool({ driverStats, constructorStats }: CompareToolProps) {
+export function CompareTool({ season, driverStats, constructorStats }: CompareToolProps) {
   const params = useSearchParams();
-  const selection = parseComparisonSelection(params);
+  const entrants = useMemo(() => getEntrants(season), [season]);
+  const { selection, drivers, teams } = parseSelection(params, entrants);
   const selectionQuery = new URLSearchParams({ ...selection }).toString();
   useEffect(() => {
     const next = new URLSearchParams(params.toString());
@@ -1148,7 +230,7 @@ export function CompareTool({ driverStats, constructorStats }: CompareToolProps)
     if (next.toString() !== params.toString()) window.history.replaceState(null, "", `/compare?${next}${window.location.hash}`);
   }, [params, selectionQuery]);
   const [shareMessage, setShareMessage] = useState("");
-  const update = (key: keyof ComparisonSelection, value: string) => {
+  const update: Update = (key, value) => {
     const next = new URLSearchParams(params.toString());
     next.set(key, value);
     window.history.pushState(null, "", `/compare?${next}`);
@@ -1156,10 +238,8 @@ export function CompareTool({ driverStats, constructorStats }: CompareToolProps)
     trackInteraction("comparison_changed", { mode: key === "mode" ? value : selection.mode });
   };
   const share = async () => {
-    const query = new URLSearchParams({ ...selection });
-    const url = `${window.location.origin}/compare?${query}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${window.location.origin}/compare?${selectionQuery}`);
       setShareMessage("Comparison link copied.");
       trackInteraction("comparison_shared", { mode: selection.mode });
     } catch { setShareMessage("Copy the comparison URL from your address bar."); }
@@ -1167,48 +247,15 @@ export function CompareTool({ driverStats, constructorStats }: CompareToolProps)
   return (
     <Tabs value={selection.mode} onValueChange={(value) => update("mode", value)} className="w-full">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <TabsList
-        className="min-h-11"
-        style={{
-          background: F1.bg2,
-          border: `1px solid ${F1.line}`,
-          padding: 4,
-        }}
-      >
-        <TabsTrigger
-          value="drivers"
-          className="font-mono"
-          style={{
-              fontSize: 11,
-            letterSpacing: "0.18em",
-            padding: "8px 18px",
-          }}
-        >
-          DRIVERS
-        </TabsTrigger>
-        <TabsTrigger
-          value="teams"
-          className="font-mono"
-          style={{
-              fontSize: 11,
-            letterSpacing: "0.18em",
-            padding: "8px 18px",
-          }}
-        >
-          TEAMS
-        </TabsTrigger>
-      </TabsList>
-        <button type="button" onClick={share} className="min-h-11 px-2 text-sm text-text-secondary underline underline-offset-4 hover:text-text-primary">Copy link</button>
+        <TabsList className="min-h-11 border border-line-hi bg-bg-secondary p-1">
+          <TabsTrigger value="drivers" className="px-5 text-base">Drivers</TabsTrigger>
+          <TabsTrigger value="teams" className="px-5 text-base">Teams</TabsTrigger>
+        </TabsList>
+        <button type="button" onClick={share} className="min-h-11 px-2 text-text-secondary underline underline-offset-4 hover:text-text-primary">Copy link</button>
         <span role="status" className={shareMessage ? "w-full text-sm text-text-secondary" : "sr-only"}>{shareMessage}</span>
       </div>
-
-      <TabsContent value="drivers">
-        <DriverComparison stats={driverStats} selection={selection} update={update} />
-      </TabsContent>
-
-      <TabsContent value="teams">
-        <TeamComparison stats={constructorStats} selection={selection} update={update} />
-      </TabsContent>
+      <TabsContent value="drivers"><DriverComparison stats={driverStats} pair={drivers} entrants={entrants} update={update} /></TabsContent>
+      <TabsContent value="teams"><TeamComparison stats={constructorStats} pair={teams} entrants={entrants} update={update} /></TabsContent>
     </Tabs>
   );
 }

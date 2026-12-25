@@ -103,6 +103,11 @@ export function phaseEndsAtMs(round: Round, phase: RoundPhase): number {
   return round.raceEndsAtMs;
 }
 
+/** From here on something can be settled. On a sprint weekend that is the sprint, hours before qualifying. */
+export function firstPhaseEndsAtMs(round: Round): number {
+  return Math.min(...roundPhases(round).map((phase) => phaseEndsAtMs(round, phase)));
+}
+
 export function getRoundState(round: Round, nowMs: number, raceSettled: boolean): RoundState {
   if (raceSettled) return "settled";
   if (nowMs >= round.raceEndsAtMs) return "settling";

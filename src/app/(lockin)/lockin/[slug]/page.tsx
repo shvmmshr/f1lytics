@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { F1, Mono } from "@/components/shared/broadcast";
-import { CountdownTimer } from "@/components/shared/countdown-timer";
+import styles from "@/components/lockin/game.module.css";
 import { ComingSoon } from "@/components/lockin/coming-soon";
-import { LeaderboardTable } from "@/components/lockin/leaderboard-table";
+import { LeaderboardTable, toLeaderboardRows } from "@/components/lockin/leaderboard-table";
+import { LightsOut } from "@/components/lockin/lights-out";
+import { OfficialResult } from "@/components/lockin/official-result";
 import { PickBoard } from "@/components/lockin/pick-board";
 import { PicksCard } from "@/components/lockin/picks-card";
 import { RoundHeader } from "@/components/lockin/round-header";
 import { ShareActions } from "@/components/lockin/share-actions";
+import { SESSION_DURATIONS_MS } from "@/lib/constants/sessions";
 import { env } from "@/lib/env";
 import { nowMs } from "@/lib/clock";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBoardDrivers, labelForDriverId } from "@/lib/lockin/board-data";
+import { getBoardDrivers } from "@/lib/lockin/board-data";
 import { getProfile } from "@/lib/lockin/profile";
 import { countPlayers, getPicks, getRoundLeaderboard, getUserRoundScore } from "@/lib/lockin/queries";
-import { getRoundBySlug, getRoundState, getOpenRound, toRoundSummary } from "@/lib/lockin/rounds";
+import { firstPhaseEndsAtMs, getRoundBySlug, getRoundState, getOpenRound, toRoundSummary } from "@/lib/lockin/rounds";
+import { hasOutcome } from "@/lib/lockin/scoring";
 import { ensureSettled } from "@/lib/lockin/settle";
 import { createPageMetadata, SITE_URL } from "@/lib/seo/metadata";
 
@@ -33,7 +36,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `Lock In: ${round.season} ${round.fullName} Predictions`,
     description: `Call pole, the podium and fastest lap for the ${round.season} ${round.fullName}, then see who called it. Free, with leagues and a season leaderboard.`,
     path: `/lockin/${round.slug}`,
-    imageEyebrow: `LOCK IN · ROUND ${String(round.round).padStart(2, "0")}`,
   });
 }
 
@@ -44,7 +46,7 @@ export default async function LockInRoundPage({ params }: Props) {
   if (!round) notFound();
   const now = nowMs();
   const user = await getCurrentUser();
-  const status = now >= round.qualiEndsAtMs ? await ensureSettled(round, { nowMs: now }).catch(() => null) : null;
+  const status = now >= firstPhaseEndsAtMs(round) ? await ensureSettled(round, { nowMs: now }).catch(() => null) : null;
   const state = getRoundState(round, now, status?.raceSettled ?? false);
   const summary = toRoundSummary(round);
   const [picks, players, profile, score] = await Promise.all([
@@ -59,120 +61,73 @@ export default async function LockInRoundPage({ params }: Props) {
       ? { pole: picks.pole, p1: picks.p1, p2: picks.p2, p3: picks.p3, fastestLap: picks.fastestLap, marginMs: picks.marginMs, sprintWinner: picks.sprintWinner }
       : null;
     return (
-      <>
+      <div className={styles.shell}>
         <RoundHeader round={summary} state={state} players={players} />
-        <div style={{ padding: "clamp(16px, 3vw, 28px) clamp(12px, 3vw, 32px)" }}>
-          <PickBoard round={summary} drivers={getBoardDrivers(round.raceDate)} initialPicks={initialPicks} initialShareId={picks?.shareId} signedIn={user !== null} signInHref={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} />
-        </div>
-      </>
+        <PickBoard round={summary} drivers={getBoardDrivers(round.raceDate)} initialPicks={initialPicks} initialShareId={picks?.shareId} signedIn={user !== null} signInHref={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} />
+      </div>
     );
   }
 
+  const open = getOpenRound(now);
+  const openRoundLink = open && <Link href={`/lockin/${open.slug}`} className={`${styles.primary} mt-6`}>Call the {open.fullName.replace(" Grand Prix", "")} podium</Link>;
+
   if (state === "upcoming") {
-    const open = getOpenRound(now);
     return (
-      <>
-        <RoundHeader round={summary} state={state} players={players} />
-        <div style={{ padding: "clamp(24px, 4vw, 40px) clamp(16px, 4vw, 32px)" }}>
-          <p style={{ color: F1.fg2, fontSize: 15 }}>One round is open at a time. This one opens when the current round locks.</p>
-          {open && (
-            <Link href={`/lockin/${open.slug}`} className="font-mono mt-4 inline-block" style={{ fontSize: 11, letterSpacing: "0.18em", color: F1.fg }}>
-              GO TO THE OPEN ROUND
-            </Link>
-          )}
-        </div>
-      </>
+      <div className={styles.shell}>
+        <RoundHeader round={summary} state={state} players={players}>One round is open at a time, and this one follows the round before it.</RoundHeader>
+        {openRoundLink}
+      </div>
     );
   }
 
   const leaderboard = state === "settled" ? await getRoundLeaderboard(round.raceDate, 25) : [];
-  const shareUrl = picks ? `${SITE_URL}/lockin/c/${picks.shareId}` : null;
   const result = status?.result ?? null;
+  const ownRow = score && score.rank !== null ? toLeaderboardRows([score])[0] : null;
 
   return (
-    <>
+    <div className={styles.shell}>
       <RoundHeader round={summary} state={state} players={players}>
-        {state === "locked" && (
-          <div className="mt-5">
-            <CountdownTimer targetDate={new Date(round.raceEndsAtMs - 150 * 60_000)} label="LIGHTS OUT IN" />
-          </div>
-        )}
+        {state === "locked" && <LightsOut startsAtMs={round.raceEndsAtMs - SESSION_DURATIONS_MS.race} />}
       </RoundHeader>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" style={{ padding: "clamp(16px, 3vw, 28px) clamp(12px, 3vw, 32px)" }}>
-        <div className="grid gap-4">
-          {picks && profile ? (
-            <>
-              <PicksCard
-                round={summary}
-                picks={picks}
-                result={result}
-                breakdown={score?.breakdown ?? null}
-                displayName={profile.displayName}
-                points={score?.points ?? null}
-                rank={score?.rank ?? null}
-                players={score?.players ?? null}
-                sealed={state === "locked"}
-              />
-              {shareUrl && (
-                <div>
-                  <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.2em" }}>SHARE YOUR CARD</Mono>
-                  <div className="mt-2">
-                    <ShareActions url={shareUrl} text={score ? `I scored ${score.points} on Lock In for the ${round.fullName}.` : `My Lock In calls for the ${round.fullName}.`} />
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <div style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "clamp(16px, 3vw, 24px)" }}>
-              <Mono style={{ fontSize: 11, color: F1.amber, letterSpacing: "0.22em", fontWeight: 700 }}>NO CALLS LOCKED IN</Mono>
-              <p className="mt-3" style={{ color: F1.fg2, fontSize: 15, lineHeight: 1.6 }}>
-                {user ? "You did not lock in for this round." : "Sign in to see your calls for this round."} The next round opens the moment this one locks.
-              </p>
-              <Link href="/lockin" className="font-mono mt-4 inline-block" style={{ fontSize: 11, letterSpacing: "0.18em", color: F1.fg }}>
-                THIS WEEK&apos;S ROUND
-              </Link>
+      <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1.25fr_1fr]">
+        {picks && profile ? (
+          <section aria-label="Your card">
+            <PicksCard
+              round={summary}
+              picks={picks}
+              result={result}
+              breakdown={score?.breakdown ?? null}
+              displayName={profile.displayName}
+              points={score?.points ?? null}
+              rank={score?.rank ?? null}
+              players={score?.players ?? null}
+            />
+            <h2 className={`${styles.h2} mb-4 mt-8`}>Show your friends</h2>
+            <ShareActions url={`${SITE_URL}/lockin/c/${picks.shareId}`} text={score ? `I scored ${score.points} on Lock In for the ${round.fullName}.` : `My Lock In calls for the ${round.fullName}.`} />
+          </section>
+        ) : (
+          <section className={styles.panel}>
+            <h2 className={styles.h2}>{user ? "You sat this one out" : "Were you in this round?"}</h2>
+            <p className="mt-3 leading-relaxed text-text-secondary">{user ? "No card was locked in before the deadline." : "Sign in to see the card you locked in."}{open && ` The ${open.fullName} is open now.`}</p>
+            <div className="flex flex-wrap gap-3">
+              {openRoundLink}
+              {!user && <Link href={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} className={`${styles.secondary} mt-6`} style={{ minHeight: 52 }}>Sign in</Link>}
             </div>
-          )}
-        </div>
+          </section>
+        )}
 
-        <div className="grid gap-4">
-          {result && (result.pole || result.p1) && (
-            <section aria-labelledby="official-heading" style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "clamp(16px, 3vw, 24px)" }}>
-              <Mono id="official-heading" style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.22em", fontWeight: 700 }}>OFFICIAL RESULT</Mono>
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-                {[
-                  ["POLE", result.pole],
-                  ["P1", result.p1],
-                  ["P2", result.p2],
-                  ["P3", result.p3],
-                  ["FL", result.fastestLap],
-                  ...(round.isSprint ? [["SPRINT", result.sprintWinner] as const] : []),
-                ].map(([label, id]) => (
-                  <div key={label}>
-                    <dt><Mono style={{ fontSize: 9, color: F1.fg3, letterSpacing: "0.2em" }}>{label}</Mono></dt>
-                    <dd className="font-display m-0" style={{ fontSize: 24, fontWeight: 700, color: id ? F1.fg : F1.fg4 }}>{id ? labelForDriverId(id) : "—"}</dd>
-                  </div>
-                ))}
-              </dl>
-              {result.marginMs !== null && (
-                <Mono className="mt-3 block" style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.16em" }}>WINNING MARGIN {(result.marginMs / 1000).toFixed(3)}S</Mono>
-              )}
-            </section>
-          )}
+        <div className="grid gap-12">
+          {result && hasOutcome(result) && <OfficialResult result={result} raceDate={round.raceDate} isSprint={round.isSprint} />}
           {state === "settled" && (
             <section aria-labelledby="round-board-heading">
-              <Mono id="round-board-heading" style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.22em", fontWeight: 700 }}>ROUND LEADERBOARD</Mono>
-              <div className="mt-3">
-                <LeaderboardTable rows={leaderboard.map((r) => ({ userId: r.userId, displayName: r.displayName, tier: r.tier, points: r.points, exactHits: r.exactHits, rank: r.rank ?? 0 }))} highlightUserId={user?.id ?? null} emptyText="No scores yet." />
-              </div>
+              <h2 id="round-board-heading" className={`${styles.h2} mb-4`}>Who called it</h2>
+              <LeaderboardTable rows={toLeaderboardRows(leaderboard)} caption={`Scores for the ${round.fullName}`} highlightUserId={user?.id} ownRow={ownRow} emptyText="Nobody locked in for this round." />
             </section>
           )}
-          {state === "settling" && (
-            <p style={{ color: F1.fg3, fontSize: 13, lineHeight: 1.6 }}>Official results usually publish within a few hours of the flag. Scores appear here as soon as they do.</p>
-          )}
+          {state === "settling" && <p className="leading-relaxed text-text-secondary">Official results are usually out within a few hours of the flag. Scores appear here as soon as they are.</p>}
         </div>
       </div>
-    </>
+    </div>
   );
 }

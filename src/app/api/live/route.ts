@@ -18,7 +18,7 @@ import {
   getWeather,
 } from "@/lib/api/openf1";
 import { getLiveWindowSession, type WeekendSchedule } from "@/lib/constants/sessions";
-import { CIRCUIT_LIST } from "@/lib/constants/circuits";
+import { getCircuitByRaceDate } from "@/lib/constants/circuits";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ async function scheduledLiveResponse() {
   const active = getLiveWindowSession(Date.now());
   if (!active) return null;
   if ((await getStreamingStatus()) !== "Available") return null;
-  const circuit = CIRCUIT_LIST.find((c) => c.raceDate === active.raceDate);
+  const circuit = getCircuitByRaceDate(active.raceDate);
   const label = SESSION_LABELS[active.session];
   return NextResponse.json({
     isLive: true,

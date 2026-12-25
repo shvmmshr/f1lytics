@@ -1,6 +1,6 @@
 import { CURRENT_SEASON } from "@/lib/season";
 import { describe, expect, it } from "vitest";
-import { matchesDriverReference, resolveDriverReferenceNumber, parseCircuitReference, parseTeamReference, referenceGrid, referenceText, trustedCircuitImage, validateScheduleRefresh, type CircuitReference , REFERENCE_SEASON } from "./reference-parser";
+import { publishedSessions, matchesDriverReference, resolveDriverReferenceNumber, parseCircuitReference, parseTeamReference, referenceGrid, referenceText, trustedCircuitImage, validateScheduleRefresh, type CircuitReference , REFERENCE_SEASON } from "./reference-parser";
 import reference from "./circuit-reference.json";
 import schedules from "./archive/2026/session-reference.json";
 import manifest from "../../../scripts/reference-manifest.json";
@@ -47,6 +47,14 @@ describe("reference refresh source guards", () => {
     expect(result).toMatchObject({ raceLaps: reference.madrid.raceLaps, raceDistance: reference.madrid.raceDistance });
     expect(warnings).toHaveLength(2);
     expect(() => parseCircuitReference(html, reference.madrid)).toThrow();
+  });
+  it("treats a timetable without every time as not published", () => {
+    const at = (time?: string) => ({ date: "2027-03-13", time });
+    const full = { date: "2027-03-14", time: "15:00:00Z", FirstPractice: at("10:00:00Z"), Qualifying: at("16:00:00Z") };
+    expect(publishedSessions(full)).toEqual({ race: "2027-03-14T15:00:00Z", fp1: "2027-03-13T10:00:00Z", qualifying: "2027-03-13T16:00:00Z" });
+    expect(publishedSessions({ ...full, time: undefined })).toBeNull();
+    expect(publishedSessions({ ...full, FirstPractice: at() })).toBeNull();
+    expect(publishedSessions({ date: "2027-03-14", time: "15:00:00Z" })).toBeNull();
   });
   it("follows the site season", () => { expect(REFERENCE_SEASON).toBe(CURRENT_SEASON); expect(manifest.season).toBe(CURRENT_SEASON); });
   it("leaves a maiden circuit empty without a preservation warning", () => {

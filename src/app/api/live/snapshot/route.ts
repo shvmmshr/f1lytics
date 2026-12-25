@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getLiveWindowSession, SESSION_LABELS } from "@/lib/constants/sessions";
-import { CIRCUIT_LIST } from "@/lib/constants/circuits";
+import { getCircuitByRaceDate } from "@/lib/constants/circuits";
 import { isStreamCurrent } from "@/hooks/live-stream-status";
 import { adaptFeed } from "@/lib/live/feed-adapter";
 import { getStreamingStatus } from "@/lib/live/f1-signalr";
@@ -72,7 +72,7 @@ export async function GET(): Promise<Response> {
       };
     });
 
-  const circuit = CIRCUIT_LIST.find((c) => c.raceDate === window.raceDate);
+  const circuit = getCircuitByRaceDate(window.raceDate);
   const body: LiveSnapshot = {
     live: true,
     running: data.session?.status !== null && data.session !== null && RUNNING.has(data.session.status ?? ""),

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCircuits, getDrivers, getTeams } from "@/lib/constants";
 import { ARCHIVE_SEASON, SEASONS, seasonPath, type Season } from "@/lib/season";
+import { SESSION_DURATIONS_MS } from "@/lib/constants/sessions";
 import { SITE_URL } from "@/lib/seo/metadata";
 import { env } from "@/lib/env";
 
@@ -44,8 +45,9 @@ function detailPages(season: Season, now: number): MetadataRoute.Sitemap {
     ...getDrivers(season).map((driver) => page(`/drivers/${driver.slug}`)),
     ...Object.values(getTeams(season)).map((team) => page(`/teams/${team.slug}`)),
     ...getCircuits(season).filter((circuit) => !circuit.cancelled).map((circuit) => {
-      const start = new Date(`${circuit.raceDate}T${circuit.raceTime}`);
-      return { ...page(`/races/${circuit.slug}`), ...(start.getTime() < now ? { lastModified: start } : {}) };
+      // A race page last changes when its result arrives. Other pages have no date we can stand behind.
+      const finished = Date.parse(`${circuit.raceDate}T${circuit.raceTime}`) + SESSION_DURATIONS_MS.race;
+      return { ...page(`/races/${circuit.slug}`), lastModified: finished < now ? new Date(finished) : undefined };
     }),
   ];
 }

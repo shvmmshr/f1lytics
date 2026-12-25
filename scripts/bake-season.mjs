@@ -1,6 +1,6 @@
 /**
- * Freeze a finished season into the repository, so its archive pages never
- * depend on an upstream feed. Usage: node scripts/bake-season.mjs 2026
+ * Freeze a finished season's results and standings into the repository. Lap and
+ * tyre charts on archive pages still come from OpenF1. Usage: node scripts/bake-season.mjs 2026
  *
  * Fails before writing anything if a page is short, a round is missing its
  * classification, or the points in the standings do not match the results.

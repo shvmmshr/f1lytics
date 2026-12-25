@@ -45,10 +45,10 @@ export function ScrollProgress() {
   return (
     <div
       ref={barRef}
-      // top-14 = just under the 56px sticky navbar. At top-0 the growing red
+      // top-16 = just under the 64px sticky navbar. At top-0 the growing red
       // line overlays the nav's own red accents (active-tab bar, logo stripe)
       // and reads as the header itself shifting while you scroll.
-      className="scroll-progress-bar fixed top-14 left-0 right-0 h-0.5 bg-status-red z-[49]"
+      className="scroll-progress-bar fixed top-16 left-0 right-0 h-0.5 bg-status-red z-[51]"
       // Deterministic on server AND first client render (no support-dependent
       // branch — that differs between server and browser and breaks hydration).
       // The mount effect clears the transform when CSS scroll-timeline drives it.

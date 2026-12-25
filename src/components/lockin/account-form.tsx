@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { F1, Mono } from "@/components/shared/broadcast";
 import { requestLockIn } from "@/lib/lockin/client-request";
 import { authClient } from "@/lib/auth/client";
+import styles from "./game.module.css";
+
+type FormState = { kind: "idle" | "busy" | "saved" } | { kind: "error"; message: string };
 
 export function AccountForm({ displayName, newsletterOptIn }: { displayName: string; newsletterOptIn: boolean }) {
   const router = useRouter();
   const [name, setName] = useState(displayName);
   const [opt, setOpt] = useState(newsletterOptIn);
-  const [state, setState] = useState<{ kind: "idle" | "busy" | "saved" | "error"; message?: string }>({ kind: "idle" });
+  const [state, setState] = useState<FormState>({ kind: "idle" });
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,39 +31,32 @@ export function AccountForm({ displayName, newsletterOptIn }: { displayName: str
   };
 
   const signOut = async () => {
-    await authClient.signOut();
+    setState({ kind: "busy" });
+    const signedOut = await authClient.signOut().then(({ error }) => !error, () => false);
+    if (!signedOut) {
+      setState({ kind: "error", message: "You are still signed in. Check your connection and try again." });
+      return;
+    }
     router.push("/lockin");
     router.refresh();
   };
 
   return (
-    <form onSubmit={save} className="grid gap-4" style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "clamp(16px, 3vw, 24px)" }}>
-      <label>
-        <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.2em" }}>DISPLAY NAME</Mono>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={24}
-          className="mt-2 w-full focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_#F4F4F5]"
-          style={{ background: F1.bg, border: `1px solid ${F1.line}`, color: F1.fg, padding: "12px", fontSize: 16 }}
-        />
-        <span className="mt-1.5 block" style={{ fontSize: 12, color: F1.fg3 }}>Shown on leaderboards and share cards. 2 to 24 letters, digits, spaces or underscores.</span>
+    <form onSubmit={save} className={`${styles.panel} ${styles.form}`}>
+      <label className={styles.field}>
+        Display name
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} required autoComplete="nickname" aria-describedby="display-name-help" className={styles.input} />
       </label>
-      <label className="flex items-start gap-2.5" style={{ color: F1.fg2, fontSize: 14, lineHeight: 1.5 }}>
-        <input type="checkbox" checked={opt} onChange={(e) => setOpt(e.target.checked)} className="mt-1" />
-        <span>Race-weekend briefing and Lock In reminders by email.</span>
+      <p id="display-name-help" className={styles.small}>Everyone sees this on leaderboards and share cards. 2 to 24 letters, digits, spaces or underscores.</p>
+      <label className={styles.check}>
+        <input type="checkbox" checked={opt} onChange={(e) => setOpt(e.target.checked)} />
+        <span>Email me a race weekend briefing and Lock In reminders.</span>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state.kind === "busy"} className="font-display" style={{ background: F1.red, color: F1.ink, fontSize: 16, fontWeight: 700, letterSpacing: "0.06em", padding: "12px 22px", border: "none", cursor: "pointer" }}>
-          {state.kind === "busy" ? "SAVING…" : "SAVE CHANGES"}
-        </button>
-        <button type="button" onClick={signOut} className="font-mono" style={{ background: "transparent", color: F1.fg2, fontSize: 11, letterSpacing: "0.16em", padding: "12px 16px", border: `1px solid ${F1.lineHi}`, cursor: "pointer" }}>
-          SIGN OUT
-        </button>
-        <span aria-live="polite" style={{ fontSize: 12, color: state.kind === "error" ? F1.red : F1.fg3 }}>
-          {state.kind === "saved" ? "Saved." : state.kind === "error" ? state.message : ""}
-        </span>
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={state.kind === "busy"} className={styles.primary}>{state.kind === "busy" ? "One moment" : "Save changes"}</button>
+        <button type="button" onClick={signOut} disabled={state.kind === "busy"} className={styles.secondary} style={{ minHeight: 52 }}>Sign out</button>
       </div>
+      <p className={styles.formStatus} data-error={state.kind === "error"} role="status">{state.kind === "saved" ? "Saved." : state.kind === "error" ? state.message : ""}</p>
     </form>
   );
 }

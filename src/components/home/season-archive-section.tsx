@@ -1,7 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { buildSeasonReview } from "@/lib/analytics/season-review";
+import { nowMs } from "@/lib/clock";
+import { showChampion } from "@/lib/home/champion";
 import { ARCHIVE_SEASON, seasonPath } from "@/lib/season";
+import { ChampionCelebration } from "./champion-celebration";
 import { TitleRaceChart } from "./title-race-chart";
 import styles from "./home.module.css";
 
@@ -17,14 +20,17 @@ export async function SeasonArchiveSection() {
         <div className={styles.champion}>
           <span className={styles.championNumber} aria-hidden>{champion.wins}</span>
           <div className={styles.championPhoto} aria-hidden>
-            <Image src="/drivers/antonelli-champion-2026.webp" alt="" width={720} height={2069} sizes="280px" />
+            <Image src="/drivers/antonelli-champion-2026.webp" alt="" width={280} height={805} />
           </div>
           <div className={styles.championCopy}>
             <h2 id="archive-heading" className={styles.heading}>{ARCHIVE_SEASON} belonged<br />to {champion.lastName}</h2>
             <p className={styles.lede} style={{ maxWidth: "44ch" }}>
               {champion.wins} wins from {review.rounds.length} races and a title won by {champion.points - runnerUp.points} points over {runnerUp.lastName}. {review.constructors[0].name} took the constructors’ championship with {review.constructors[0].points}.
             </p>
-            <p className="mt-3"><Link href={`/${ARCHIVE_SEASON}`} className={styles.textLink}>Open the {ARCHIVE_SEASON} season</Link></p>
+            <div className="mt-3 flex flex-wrap gap-x-7">
+              <Link href={`/${ARCHIVE_SEASON}`} className={styles.textLink}>Open the {ARCHIVE_SEASON} season</Link>
+              {showChampion(nowMs()) && <ChampionCelebration />}
+            </div>
           </div>
         </div>
         <TitleRaceChart

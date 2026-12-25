@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WEEKEND_SCHEDULES } from "@/lib/constants/sessions";
-import { getOpenRound, getRoundBySlug, getRoundState, getRounds, getWeekendRound, phaseEndsAtMs, roundPhases } from "./rounds";
+import { firstPhaseEndsAtMs, getOpenRound, getRoundBySlug, getRoundState, getRounds, getWeekendRound, phaseEndsAtMs, roundPhases } from "./rounds";
 
 const ms = (iso: string) => new Date(iso).getTime();
 
@@ -36,6 +36,14 @@ describe("rounds", () => {
     expect(getRoundState(italy, ms("2026-09-05T14:00:00Z"), false)).toBe("locked");
     expect(getRoundState(spain, ms("2026-09-05T14:00:00Z"), false)).toBe("open");
     expect(getRoundState(getRoundBySlug("azerbaijan-gp", 2026)!, ms("2026-09-05T14:00:00Z"), false)).toBe("upcoming");
+  });
+
+  it("can settle from the sprint on a sprint weekend, and from qualifying otherwise", () => {
+    const bahrain = getRoundBySlug("bahrain-gp", 2027)!;
+    expect(firstPhaseEndsAtMs(bahrain)).toBe(bahrain.sprintEndsAtMs);
+    expect(firstPhaseEndsAtMs(bahrain)).toBeLessThan(bahrain.qualiEndsAtMs);
+    const italy = getRoundBySlug("italian-gp", 2026)!;
+    expect(firstPhaseEndsAtMs(italy)).toBe(italy.qualiEndsAtMs);
   });
 
   it("moves to settling after the race ends and settled when told so", () => {

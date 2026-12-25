@@ -5,6 +5,10 @@ const cancelledRacePaths = ["/2026/races/bahrain-gp", "/2026/races/saudi-arabian
 const checkImages = process.env.SEO_CHECK_IMAGES === "1";
 
 const failures = [];
+const warnings = [];
+const TITLE_LIMIT = 65;
+const DESCRIPTION_RANGE = [110, 165];
+const MAX_IMAGE_BYTES = 600 * 1024;
 const report = (condition, message) => {
   if (!condition) failures.push(message);
 };
@@ -120,6 +124,12 @@ for (const { url, pathname, response, html } of pages) {
     descriptions.set(description[0], pathname);
   }
 
+  // Lengths are measured on the decoded text, as a results page shows it.
+  const decoded = (value) => value.replace(/&(?:amp|quot|lt|gt|#x27|#39);/g, "x");
+  if (title[0] && decoded(title[0]).length > TITLE_LIMIT) warnings.push(`${pathname} title has ${decoded(title[0]).length} characters`);
+  const descriptionLength = decoded(description[0] ?? "").length;
+  if (descriptionLength < DESCRIPTION_RANGE[0] || descriptionLength > DESCRIPTION_RANGE[1]) warnings.push(`${pathname} description has ${descriptionLength} characters`);
+
   const types = new Set();
   for (const match of matches(html, /<script\b[^>]*type=(?:"application\/ld\+json"|'application\/ld\+json')[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
@@ -128,15 +138,17 @@ for (const { url, pathname, response, html } of pages) {
       failures.push(`${pathname} has invalid JSON-LD: ${error.message}`);
     }
   }
+  // The archive repeats the season sections under its year and must carry the same structured data.
+  const section = pathname.replace(/^\/2026(?=\/)/, "");
   const expectedType =
-    /^\/drivers\/[^/]+$/.test(pathname) ? "Person" :
-    /^\/teams\/[^/]+$/.test(pathname) ? "SportsTeam" :
-    /^\/circuits\/[^/]+$/.test(pathname) ? "Place" :
-    /^\/races\/[^/]+$/.test(pathname) ? "SportsEvent" :
-    ["/drivers", "/teams", "/circuits", "/races", "/news"].includes(pathname) ? "CollectionPage" :
+    /^\/drivers\/[^/]+$/.test(section) ? "Person" :
+    /^\/teams\/[^/]+$/.test(section) ? "SportsTeam" :
+    /^\/circuits\/[^/]+$/.test(section) ? "Place" :
+    /^\/races\/[^/]+$/.test(section) ? "SportsEvent" :
+    ["/drivers", "/teams", "/circuits", "/races", "/news"].includes(section) ? "CollectionPage" :
     pathname === "/" ? "WebSite" : null;
   if (expectedType) report(types.has(expectedType), `${pathname} lacks ${expectedType} JSON-LD`);
-  if (/^\/(drivers|teams|circuits|races)\/[^/]+$/.test(pathname)) {
+  if (/^\/(drivers|teams|circuits|races)\/[^/]+$/.test(section)) {
     report(types.has("BreadcrumbList"), `${pathname} lacks BreadcrumbList JSON-LD`);
   }
 
@@ -154,7 +166,7 @@ for (const { url, pathname, response, html } of pages) {
 const brokenTargets = await pool([...allInternalTargets], async (url) => {
   const target = new URL(url);
   const response = await fetchPath(`${target.pathname}${target.search}`, { method: "HEAD" });
-  return response.status >= 400 ? `${target.pathname} returned ${response.status}` : null;
+  return response.status >= 300 ? `Internal link to ${target.pathname} returned ${response.status}` : null;
 });
 brokenTargets.filter(Boolean).forEach((message) => failures.push(message));
 
@@ -215,6 +227,7 @@ if (checkImages) {
       const png = Buffer.from(await response.arrayBuffer());
       report(response.status === 200, `Social image returned ${response.status}: ${path}`);
       report(response.headers.get("content-type")?.includes("image/png"), `Social image is not PNG: ${path}`);
+      report(png.length <= MAX_IMAGE_BYTES, `Social image is ${Math.round(png.length / 1024)} KB: ${path}`);
       report(png.length >= 24 && png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, `Social image is not a 1200x630 PNG: ${path}`);
     } catch (error) {
       failures.push(`Social image failed: ${path}: ${error.message}`);
@@ -224,6 +237,10 @@ if (checkImages) {
 }
 
 console.log(`SEO crawl checked ${sitemapUrls.length} sitemap URLs and ${allInternalTargets.size} internal targets.`);
+if (warnings.length) {
+  console.warn(`\n${warnings.length} length warning(s):`);
+  warnings.forEach((warning) => console.warn(`- ${warning}`));
+}
 if (failures.length) {
   console.error(`\n${failures.length} SEO check failure(s):`);
   failures.forEach((failure) => console.error(`- ${failure}`));

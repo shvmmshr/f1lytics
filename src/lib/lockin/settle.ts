@@ -4,7 +4,7 @@ import { predictions, roundResults, scores, settlements } from "@/lib/db/schema"
 import { getQualifyingResults, getRaceResults, getSprintResults } from "@/lib/api/jolpica";
 import { extractQualiResult, extractRaceResult, extractSprintResult } from "./results";
 import { phaseEndsAtMs, roundPhases, type Round, type RoundPhase } from "./rounds";
-import { rankRound, scoreRound, tiebreakDistance, type RoundResult } from "./scoring";
+import { rankIfRaceSettled, scoreRound, tiebreakDistance, type RoundResult } from "./scoring";
 
 /** Do not ask Jolpica again for the same pending phase within this window. */
 const RECHECK_MS = 5 * 60_000;
@@ -98,8 +98,9 @@ async function settlePhase(db: Db, round: Round, phase: RoundPhase, outcome: Par
       tiebreakMs: tiebreakDistance({ pole: p.pole, p1: p.p1, p2: p.p2, p3: p.p3, fastestLap: p.fastestLap, marginMs: p.marginMs, sprintWinner: p.sprintWinner }, merged),
     };
   });
-  const ranked = phase === "race" ? rankRound(scored) : scored.map((s) => ({ ...s, rank: null as number | null }));
-  const players = phase === "race" ? scored.length : null;
+  const raceSettled = phase === "race" || Boolean(existing?.raceSettledAt);
+  const ranked = rankIfRaceSettled(scored, raceSettled);
+  const players = raceSettled ? scored.length : null;
 
   const resultValues = {
     raceDate: round.raceDate,

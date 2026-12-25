@@ -7,7 +7,7 @@ import { nowMs } from "@/lib/clock";
 import { env } from "@/lib/env";
 import { getBoardDrivers } from "@/lib/lockin/board-data";
 import { countPlayers, getPicks, getUserRoundScore } from "@/lib/lockin/queries";
-import { getOpenRound, getRounds, toRoundSummary, type Round } from "@/lib/lockin/rounds";
+import { firstPhaseEndsAtMs, getOpenRound, getRounds, toRoundSummary, type Round } from "@/lib/lockin/rounds";
 import { ensureSettled } from "@/lib/lockin/settle";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
@@ -17,12 +17,11 @@ export const metadata = createPageMetadata({
   title: "Lock In: free F1 predictions for every 2027 race",
   description: "Call pole, the podium and fastest lap before qualifying, then see how close you were. Free F1 predictions, private leagues and a daily strategy game.",
   path: "/lockin",
-  imageEyebrow: "LOCK IN · FREE PREDICTIONS GAME",
 });
 
 /** Settle first, then read the score, so the recap never shows points from before the settlement. */
 async function getRecap(previous: Round, userId: string | null, now: number) {
-  const settlement = now >= previous.qualiEndsAtMs ? await ensureSettled(previous, { nowMs: now }).catch(() => null) : null;
+  const settlement = now >= firstPhaseEndsAtMs(previous) ? await ensureSettled(previous, { nowMs: now }).catch(() => null) : null;
   const score = userId ? await getUserRoundScore(userId, previous.raceDate).catch(() => null) : null;
   return { settled: settlement?.raceSettled ?? false, score };
 }

@@ -27,6 +27,11 @@ export interface RoundResult {
   sprintWinner: string | null;
 }
 
+/** True once any session of the round has an official outcome. */
+export function hasOutcome(result: RoundResult): boolean {
+  return result.pole !== null || result.sprintWinner !== null || result.p1 !== null;
+}
+
 export type Stamp = "hit" | "close" | "miss" | "pending";
 
 export interface PickScore {
@@ -134,6 +139,14 @@ export function rankRound<T extends Rankable>(rows: T[]): (T & { rank: number })
     prev = row;
     return { ...row, rank };
   });
+}
+
+/**
+ * Ranks exist once the race has settled and must survive a phase that settles
+ * after it: qualifying can publish late, and it rewrites every score.
+ */
+export function rankIfRaceSettled<T extends Rankable>(rows: T[], raceSettled: boolean): (T & { rank: number | null })[] {
+  return raceSettled ? rankRound(rows) : rows.map((row) => ({ ...row, rank: null }));
 }
 
 export interface SeasonRankable {

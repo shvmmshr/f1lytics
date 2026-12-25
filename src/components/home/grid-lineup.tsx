@@ -18,7 +18,7 @@ export function GridLineup() {
             return (
               <div key={team.id} className={styles.teamRow} style={{ "--team": team.color } as React.CSSProperties}>
                 <div className={styles.portraits} aria-hidden>
-                  {drivers.map((driver) => <Image key={driver.id} src={driver.image} alt="" width={300} height={862} sizes="230px" />)}
+                  {drivers.map((driver) => <Image key={driver.id} src={driver.image} alt="" width={230} height={661} />)}
                 </div>
                 <div className={styles.teamBody}>
                   <Link href={`/teams/${team.slug}`} className={`${styles.teamName} block hover:text-white`}>{team.name}</Link>

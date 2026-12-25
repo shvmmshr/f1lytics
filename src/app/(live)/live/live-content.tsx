@@ -1,9 +1,9 @@
 "use client";
 
 import { CURRENT_SEASON } from "@/lib/season";
-import { useMemo, useEffect, useRef } from "react";
+import { Suspense, use, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
-import { formatRound, getNextEvent } from "@/lib/constants/circuits";
+import { getRoundNumber, getNextEvent } from "@/lib/constants/circuits";
 import { CountdownTimer } from "@/components/shared/countdown-timer";
 import { ReplayBanner } from "@/components/live/replay-banner";
 import { teamColorForName } from "@/lib/constructor-map";
@@ -233,9 +233,35 @@ function TopTile({
 
 // ─── Timing Tower ──────────────────────────────────────────────────────
 
+/** The player's calls arrive after the tower: a slow lookup must not hold up timing. */
+function DriverCallout({ callouts, driverNumber }: { callouts: Promise<Callouts>; driverNumber: number }) {
+  const calls = use(callouts)[driverNumber];
+  if (!calls) return null;
+  return (
+    <Mono
+      aria-label={`Your Lock In call: ${calls.join(", ")}`}
+      style={{ fontSize: 8, color: F1.ink, background: F1.amber, letterSpacing: "0.12em", fontWeight: 700, padding: "1px 4px", marginTop: 3, alignSelf: "flex-start" }}
+    >
+      {calls.join(" ")}
+    </Mono>
+  );
+}
+
+/** Streams in once OpenF1 has said which race finished last. */
+function ReviewLastRace({ sessionKey }: { sessionKey: Promise<number | null> }) {
+  const key = use(sessionKey);
+  if (key === null) return null;
+  return (
+    <div className="mt-8 border-t border-line pt-6">
+      <p className="text-sm text-text-secondary">While you wait, look back at the timing screen from the last race.</p>
+      <Link href={`/live?replay=${key}`} className="mt-4 inline-flex min-h-12 items-center bg-signal-red px-6 font-semibold text-bg-ink hover:bg-text-primary">Review the last race</Link>
+    </div>
+  );
+}
+
 interface TimingTowerProps {
   /** Lock In calls of the signed-in player, keyed by driver number. */
-  callouts: Callouts;
+  callouts: Promise<Callouts>;
   positions: OpenF1Position[];
   intervals: OpenF1Interval[];
   drivers: OpenF1Driver[];
@@ -409,14 +435,7 @@ function TimingTower({
               >
                 {code}
               </Mono>
-              {callouts[pos.driver_number] && (
-                <Mono
-                  aria-label={`Your Lock In call: ${callouts[pos.driver_number].join(", ")}`}
-                  style={{ fontSize: 8, color: F1.ink, background: F1.amber, letterSpacing: "0.12em", fontWeight: 700, padding: "1px 4px", marginTop: 3, alignSelf: "flex-start" }}
-                >
-                  {callouts[pos.driver_number].join("·")}
-                </Mono>
-              )}
+              <Suspense fallback={null}><DriverCallout callouts={callouts} driverNumber={pos.driver_number} /></Suspense>
             </span>
             <div className="flex flex-col min-w-0">
               <span
@@ -871,97 +890,27 @@ function RaceControlFeed({
 
 // ─── Idle / no-session view ────────────────────────────────────────────
 
-function IdleView({ lastRaceSessionKey }: { lastRaceSessionKey: number | null }) {
+function IdleView({ lastRaceSessionKey }: { lastRaceSessionKey: Promise<number | null> }) {
   const event = useMemo(() => getNextEvent(), []);
   const nextRace = event?.circuit;
   return (
-    <div className="relative" style={{ padding: "clamp(32px, 8vw, 60px) clamp(16px, 4vw, 32px)" }}>
-      <div
-        className="relative max-w-3xl mx-auto"
-        style={{
-          background: F1.bg2,
-          border: `1px solid ${F1.line}`,
-          padding: "clamp(28px, 6vw, 48px) clamp(16px, 4vw, 32px)",
-          textAlign: "center",
-        }}
-      >
-        <Brackets color={F1.red} size={14} weight={2} />
-        <div className="flex items-center justify-center gap-3" style={{ marginBottom: 18 }}>
-          <LiveDot size={10} pulse={false} />
-          <Mono
-            style={{
-              fontSize: 11,
-              color: F1.red,
-              letterSpacing: "0.24em",
-              fontWeight: 700,
-            }}
-          >
-            STANDBY · NO ACTIVE SESSION
-          </Mono>
-        </div>
-        <h2
-          className="font-display"
-          style={{
-            fontSize: "clamp(40px, 6vw, 72px)",
-            fontWeight: 700,
-            letterSpacing: "-0.04em",
-            lineHeight: 0.9,
-            margin: 0,
-          }}
-        >
-          OFF-AIR<span style={{ color: F1.red }}>.</span>
-        </h2>
-        {nextRace && (
-          <div style={{ marginTop: 20 }}>
-            <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.24em" }}>
-              NEXT · {nextRace.country.toUpperCase()} · ROUND{" "}
-              {formatRound(nextRace)}
-            </Mono>
-            <div
-              className="font-display"
-              style={{
-                fontSize: 28,
-                fontWeight: 600,
-                letterSpacing: "-0.02em",
-                marginTop: 6,
-              }}
-            >
-              {nextRace.name.toUpperCase()}
-            </div>
-            <div className="flex justify-center" style={{ marginTop: 24 }}>
+    <div className="px-[var(--page-gutter)] py-14 sm:py-20">
+      <div className="max-w-3xl">
+        <h2 className="font-display text-[clamp(48px,8vw,96px)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">Off air</h2>
+        {nextRace && event && (
+          <>
+            <p className="mt-5 max-w-[48ch] text-lg leading-relaxed text-text-secondary">
+              No session is running. Timing returns for round {getRoundNumber(nextRace)} at {nextRace.name}.
+            </p>
+            <div className="mt-8 max-w-md">
               <CountdownTimer
-                targetDate={new Date(`${event!.eventDate}T${event!.eventTime}`)}
-                label={`${event!.eventType === "sprint" ? "SPRINT" : "RACE"} COVERAGE BEGINS IN`}
+                targetDate={new Date(`${event.eventDate}T${event.eventTime}`)}
+                label={event.eventType === "sprint" ? "Until the sprint" : "Until the race"}
               />
             </div>
-          </div>
+          </>
         )}
-
-        {lastRaceSessionKey && (
-          <div style={{ marginTop: 32, borderTop: `1px solid ${F1.line}`, paddingTop: 24 }}>
-            <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.18em" }}>
-              WHILE YOU WAIT, REVIEW THE TIMING SCREEN FROM THE LAST RACE
-            </Mono>
-            <div className="flex justify-center" style={{ marginTop: 14 }}>
-              <Link
-                href={`/live?replay=${lastRaceSessionKey}`}
-                className="inline-flex items-center gap-2"
-                style={{
-                  background: F1.red,
-                  color: F1.ink,
-                  padding: "11px 22px",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.18em",
-                  textDecoration: "none",
-                }}
-              >
-                ▶ REVIEW LAST RACE
-              </Link>
-            </div>
-          </div>
-        )}
+        <Suspense fallback={null}><ReviewLastRace sessionKey={lastRaceSessionKey} /></Suspense>
       </div>
     </div>
   );
@@ -1045,7 +994,7 @@ function LiveLockedView({
     circuitShortName: string;
     countryName: string;
   } | null;
-  lastRaceSessionKey: number | null;
+  lastRaceSessionKey: Promise<number | null>;
 }) {
   const where = session?.circuitShortName || session?.countryName || "";
   return (
@@ -1115,31 +1064,7 @@ function LiveLockedView({
           </Mono>
         </div>
 
-        {lastRaceSessionKey && (
-          <div style={{ marginTop: 32, borderTop: `1px solid ${F1.line}`, paddingTop: 24 }}>
-            <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.18em" }}>
-              WHILE YOU WAIT, REVIEW THE TIMING SCREEN FROM THE LAST RACE
-            </Mono>
-            <div className="flex justify-center" style={{ marginTop: 14 }}>
-              <Link
-                href={`/live?replay=${lastRaceSessionKey}`}
-                className="inline-flex items-center gap-2"
-                style={{
-                  background: F1.red,
-                  color: F1.ink,
-                  padding: "11px 22px",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.18em",
-                  textDecoration: "none",
-                }}
-              >
-                ▶ REVIEW LAST RACE
-              </Link>
-            </div>
-          </div>
-        )}
+        <Suspense fallback={null}><ReviewLastRace sessionKey={lastRaceSessionKey} /></Suspense>
       </div>
     </div>
   );
@@ -1149,17 +1074,17 @@ function LiveLockedView({
 
 interface LiveContentProps {
   /** Signed-in player's Lock In calls for this weekend, by driver number. */
-  callouts?: Callouts;
+  callouts: Promise<Callouts>;
   /** When set, load this past session's OpenF1 data (replay mode). */
   replaySessionKey?: number | null;
   /** Most recent completed race key, for the idle "replay last race" button. */
-  lastRaceSessionKey?: number | null;
+  lastRaceSessionKey: Promise<number | null>;
 }
 
 export function LiveContent({
-  callouts = {},
+  callouts,
   replaySessionKey = null,
-  lastRaceSessionKey = null,
+  lastRaceSessionKey,
 }: LiveContentProps) {
   const isReplayRoute = replaySessionKey !== null;
 

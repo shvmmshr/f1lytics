@@ -8,7 +8,7 @@ import { useCountdownTick } from "@/hooks/use-countdown-tick";
 import { trackGameEvent } from "@/lib/analytics/events";
 import type { BoardDriver } from "@/lib/lockin/board-data";
 import { requestLockIn } from "@/lib/lockin/client-request";
-import { assignDriver, decodeDraft, draftFromPicks, emptyDraft, picksFromDraft, PICK_SLOTS, slotsFor, type Draft, type SlotKey } from "@/lib/lockin/draft";
+import { assignDriver, decodeDraft, describeChoice, draftFromPicks, emptyDraft, isMarginInvalid, MARGIN_FORMAT, picksFromDraft, PICK_SLOTS, slotsFor, type Draft, type SlotKey } from "@/lib/lockin/draft";
 import { createDraftStorage } from "@/lib/lockin/draft-storage";
 import type { RoundSummary } from "@/lib/lockin/rounds";
 import { maxPoints, POINTS, type Picks } from "@/lib/lockin/scoring";
@@ -33,9 +33,12 @@ const PODIUM_ORDER = ["p2", "p1", "p3"] as const;
 const STEP_NUMBER = { p1: 1, p2: 2, p3: 3 } as const;
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** A different round, line-up or saved card starts a fresh editing session. */
+/**
+ * A different round, line-up or player starts a fresh editing session. The saved card is left out
+ * on purpose: saving refreshes the page, and a remount then would drop keyboard focus.
+ */
 export function PickBoard(props: PickBoardProps) {
-  return <PickBoardSession key={`${props.round.raceDate}:${props.drivers.map((d) => d.id).join(",")}:${JSON.stringify(props.initialPicks)}`} {...props} />;
+  return <PickBoardSession key={`${props.round.raceDate}:${props.drivers.map((d) => d.id).join(",")}:${props.signedIn}`} {...props} />;
 }
 
 function PickBoardSession({ round, drivers, initialPicks, initialShareId = null, signedIn, signInHref, practice = false }: PickBoardProps) {
@@ -47,6 +50,7 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
   const [active, setActive] = useState<SlotKey>("p1");
   const [locked, setLocked] = useState(false);
   const [shareId, setShareId] = useState(initialShareId);
+  const [choice, setChoice] = useState("");
   const [status, setStatus] = useState<Status>({ kind: initialPicks ? "saved" : "idle" });
   const countdown = useRef<HTMLSpanElement>(null);
   const margin = useRef<HTMLInputElement>(null);
@@ -77,6 +81,7 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
   const picks = picksFromDraft(draft, round.isSprint, eligible);
   const filled = slots.filter(({ key }) => draft[key]).length;
   const busy = locked || status.kind === "saving";
+  const marginInvalid = isMarginInvalid(draft.marginSeconds);
   const activeSlot = PICK_SLOTS.find(({ key }) => key === active) ?? PICK_SLOTS[0];
 
   const choose = (driverId: string) => {
@@ -85,13 +90,15 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
     const next = assignDriver(draft, active, driverId);
     setDraft(next);
     setStatus({ kind: "idle" });
+    const driver = byId.get(driverId);
+    if (driver) setChoice(describeChoice(draft, next, active, `${driver.firstName} ${driver.lastName}`, round.isSprint));
     const following = slots.find(({ key }) => !next[key]);
     if (following) setActive(following.key);
-    else if (!next.marginSeconds) margin.current?.focus();
+    else if (!next.marginSeconds || isMarginInvalid(next.marginSeconds)) margin.current?.focus();
   };
 
   const submit = async () => {
-    if (!picks || busy || submitting.current) return;
+    if (!picks || busy || status.kind === "saved" || submitting.current) return;
     if (Date.now() >= round.lockAtMs) { setLocked(true); return; }
     if (practice) { setStatus({ kind: "saved" }); trackGameEvent("picks_saved", "practice"); return; }
     if (!signedIn) { router.push(signInHref); return; }
@@ -111,12 +118,15 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
   const slotButton = (key: SlotKey) => {
     const slot = PICK_SLOTS.find((candidate) => candidate.key === key) ?? PICK_SLOTS[0];
     const driver = byId.get(draft[key] ?? "");
+    // The name starts with the words on the button, so voice control can use them.
+    const chosen = driver?.lastName ?? "Choose";
+    const name = key === "p1" || key === "p2" || key === "p3" ? `${STEP_NUMBER[key]} ${chosen}. ${slot.label}` : `${slot.label} ${chosen}`;
     return { slot, driver, props: {
       type: "button" as const,
       onClick: () => setActive(key),
       disabled: busy,
-      "aria-pressed": active === key,
-      "aria-label": `${slot.label}: ${driver ? `${driver.firstName} ${driver.lastName}` : "no driver yet"}. ${slot.hint}, ${slot.points} points`,
+      "aria-current": active === key,
+      "aria-label": `${name}. ${slot.hint}, ${slot.points} points`,
       style: { "--team": driver?.color ?? "#3f3f46" } as React.CSSProperties,
     } };
   };
@@ -124,8 +134,11 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
   const help = status.kind === "error" ? status.message
     : locked ? "Calls are closed. Only cards saved before the deadline count."
     : status.kind === "saved" ? practice ? "Card kept on this device. Practice cards are not entered or scored." : "Saved. You can change it until the deadline."
+    : marginInvalid ? MARGIN_FORMAT
     : filled < slots.length ? `${slots.length - filled} ${slots.length - filled === 1 ? "call" : "calls"} to go.`
     : picks ? "Your card is complete." : "Add the winning margin in seconds, for example 5.25.";
+  const announcement = locked || status.kind === "error" || status.kind === "saved" ? help
+    : status.kind === "saving" ? "Saving" : `${choice} ${marginInvalid ? MARGIN_FORMAT : ""}`.trim();
   const action = locked ? "Calls closed" : status.kind === "saving" ? "Saving" : status.kind === "saved" ? "Locked in" : practice ? "Lock in practice card" : signedIn ? "Lock in my calls" : "Sign in to lock in";
 
   return (
@@ -157,35 +170,37 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
               </button>
             );
           })}
-          <label className={styles.margin}>
+          <label className={styles.margin} data-invalid={marginInvalid}>
             <span>Winning margin</span>
             <span className="flex items-baseline gap-2">
-              <input ref={margin} type="text" inputMode="decimal" autoComplete="off" maxLength={7} placeholder="0.000" disabled={busy} value={draft.marginSeconds} onChange={(event) => { setDraft({ ...draft, marginSeconds: event.target.value }); setStatus({ kind: "idle" }); }} aria-describedby="margin-help" />
+              <input ref={margin} type="text" inputMode="decimal" autoComplete="off" maxLength={7} placeholder="0.000" disabled={busy} value={draft.marginSeconds} onChange={(event) => { setDraft({ ...draft, marginSeconds: event.target.value }); setChoice(""); setStatus({ kind: "idle" }); }} aria-invalid={marginInvalid} aria-describedby="margin-format" />
               sec
             </span>
           </label>
+          <p id="margin-format" className="sr-only">{MARGIN_FORMAT}</p>
         </div>
       </section>
 
       <section className={styles.picker} aria-label="Choose a driver">
         <div className={styles.pickerHead}>
-          <h2>{activeSlot.label}</h2>
+          <h2 id="slot-heading">{activeSlot.label}</h2>
           <p>{activeSlot.hint}. {activeSlot.points} points.</p>
         </div>
         {lineupChanged && <p className={styles.notice} role="status">The entry list changed, so some of your calls were cleared. Your saved card stays as it was until you lock in again.</p>}
-        <div className={styles.drivers}>
+        <div className={styles.drivers} role="group" aria-labelledby="slot-heading">
           {drivers.map((driver) => (
-            <button key={driver.id} type="button" className={styles.driver} style={{ "--team": driver.color } as React.CSSProperties} disabled={busy} aria-pressed={draft[active] === driver.id} aria-label={`${driver.firstName} ${driver.lastName}, ${driver.teamName}`} onClick={() => choose(driver.id)}>
+            <button key={driver.id} type="button" className={styles.driver} style={{ "--team": driver.color } as React.CSSProperties} disabled={busy} aria-pressed={draft[active] === driver.id} aria-label={`${driver.number} ${driver.lastName}, ${driver.teamName}`} onClick={() => choose(driver.id)}>
               <small>{driver.number}</small>{driver.lastName}
             </button>
           ))}
         </div>
         <div className={styles.finish}>
           <span className={styles.lights} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <i key={i} data-on={status.kind !== "saved" && filled / slots.length >= (i + 1) / 5} />)}</span>
-          <button type="button" className={styles.primary} onClick={submit} disabled={!picks || busy || status.kind === "saved"}>{action}</button>
-          <p className={styles.help} aria-live="polite">{help}</p>
+          <button type="button" className={styles.primary} onClick={submit} disabled={!picks} aria-disabled={busy || status.kind === "saved"}>{action}</button>
+          <p className={styles.help}>{help}</p>
+          <p className="sr-only" role="status">{announcement}</p>
         </div>
-        <p id="margin-help" className={styles.small}>
+        <p className={styles.small}>
           Calls close in <span ref={countdown} className="tabular-nums text-text-primary">--</span>, when {round.isSprint ? "sprint qualifying" : "qualifying"} starts. {maxPoints(round.isSprint)} points available, including {POINTS.podiumPerfect} for a perfect podium. The margin only breaks ties.{" "}
           <a href={`/api/lockin/calendar?round=${round.raceDate}`} className="underline underline-offset-4 hover:text-text-primary">Add the deadline to your calendar</a>
         </p>

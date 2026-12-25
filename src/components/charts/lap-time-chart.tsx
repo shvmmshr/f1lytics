@@ -28,7 +28,7 @@ export function LapTimeChart({ model }: { model: LapChartModel }) {
         {model.series.map((s) => (
           <button key={s.key} type="button" aria-pressed={selected.includes(s.key)}
             onClick={() => setSelected((previous) => previous.includes(s.key) ? previous.filter((key) => key !== s.key) : [...previous, s.key])}
-            className="min-h-11 border px-3 font-mono text-xs"
+            className="min-h-11 min-w-11 border px-3 text-sm"
             style={{ borderColor: selected.includes(s.key) ? s.color : F1.lineHi, color: selected.includes(s.key) ? F1.fg : F1.fg3 }}>
             <span aria-hidden style={{ color: s.color }}>● </span>{s.label}
           </button>

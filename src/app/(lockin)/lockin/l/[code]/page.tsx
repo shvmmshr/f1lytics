@@ -2,7 +2,7 @@ import { CURRENT_SEASON } from "@/lib/season";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { F1, Mono } from "@/components/shared/broadcast";
+import styles from "@/components/lockin/game.module.css";
 import { ComingSoon } from "@/components/lockin/coming-soon";
 import { LeaderboardTable } from "@/components/lockin/leaderboard-table";
 import { JoinLeagueButton } from "@/components/lockin/league-forms";
@@ -31,43 +31,41 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LeaguePage({ params }: Props) {
   const { code } = await params;
-  if (!env.lockInEnabled) return <ComingSoon />;
+  if (!env.lockInEnabled) return <ComingSoon title="This league is not open yet" text="Leagues open together with accounts. Keep the invite link, and try the board while you wait." />;
   const league = await getLeagueByCode(code);
   if (!league) notFound();
   const user = await getCurrentUser();
-  const [standings, member] = await Promise.all([getLeagueStandings(league.id), user ? isLeagueMember(user.id, league.id) : Promise.resolve(false)]);
+  const [standings, member] = await Promise.all([getLeagueStandings(league.id), user ? isLeagueMember(user.id, league.id) : false]);
   const inviteUrl = `${SITE_URL}/lockin/l/${league.code}`;
+  const scored = standings.some((row) => row.rounds > 0);
 
   return (
-    <>
-      <header style={{ padding: "clamp(28px, 5vw, 44px) clamp(16px, 4vw, 32px) 24px", borderBottom: `1px solid ${F1.line}` }}>
-        <Mono style={{ fontSize: 11, color: F1.red, letterSpacing: "0.22em", fontWeight: 700 }}>LOCK IN LEAGUE · {league.code}</Mono>
-        <h1 className="font-display mt-3" style={{ fontSize: "clamp(36px, 7vw, 80px)", fontWeight: 700, lineHeight: 0.92, letterSpacing: "-0.03em", margin: "12px 0 0" }}>
-          {league.name}
-        </h1>
-        <p className="mt-3" style={{ color: F1.fg2, fontSize: 15 }}>
-          {standings.length} {standings.length === 1 ? "player" : "players"}. Season points, updated every settled round.
-        </p>
-        <div className="mt-5">
+    <div className={styles.shell}>
+      <h1 className={`${styles.title} [overflow-wrap:anywhere]`}>{league.name}</h1>
+      <p className={styles.lede}>
+        {standings.length} {standings.length === 1 ? "player" : "players"}. {scored ? `${CURRENT_SEASON} season points, updated after every race.` : "Everyone is level until the first race is scored."}
+      </p>
+      <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1.35fr_1fr]">
+        <section aria-label="Standings" className="order-2 lg:order-1">
+          <LeaderboardTable rows={standings} caption={`${league.name} standings`} highlightUserId={user?.id} showRounds emptyText="Nobody has joined yet." />
+        </section>
+        <section aria-labelledby="invite-heading" className={`${styles.panel} order-1 lg:order-2`}>
+          <h2 id="invite-heading" className={styles.h2}>{member ? "Bring a rival" : "Take them on"}</h2>
           {member ? (
-            <div>
-              <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.2em" }}>INVITE FRIENDS</Mono>
-              <div className="mt-2">
-                <ShareActions url={inviteUrl} text={`Join my Lock In league "${league.name}" and call the F1 podium every weekend.`} />
-              </div>
-            </div>
-          ) : user ? (
-            <JoinLeagueButton code={league.code} />
+            <>
+              <p className="mt-3 text-text-secondary">Send the link, or read out the code.</p>
+              <p className={`${styles.inviteCode} my-3`}>{league.code}</p>
+              <ShareActions url={inviteUrl} text={`Join my Lock In league "${league.name}" and call the F1 podium every weekend.`} />
+            </>
           ) : (
-            <Link href={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/l/${league.code}`)}`} className="font-display inline-block" style={{ background: F1.red, color: F1.ink, fontSize: 16, fontWeight: 700, letterSpacing: "0.06em", padding: "12px 22px" }}>
-              SIGN IN TO JOIN
-            </Link>
+            <>
+              <p className="mb-6 mt-3 leading-relaxed text-text-secondary">Call pole, the podium and the fastest lap each race weekend. It is free, and your whole season counts here, whenever you join.</p>
+              {user ? <JoinLeagueButton code={league.code} />
+                : <Link href={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/l/${league.code}`)}`} className={styles.primary}>Sign in to join</Link>}
+            </>
           )}
-        </div>
-      </header>
-      <div style={{ padding: "clamp(16px, 3vw, 28px) clamp(12px, 3vw, 32px) clamp(24px, 4vw, 40px)" }}>
-        <LeaderboardTable rows={standings} highlightUserId={user?.id ?? null} showRounds emptyText="Nobody has joined yet." />
+        </section>
       </div>
-    </>
+    </div>
   );
 }

@@ -382,36 +382,34 @@
   box-shadow: 0 0 0 1px var(--color-line);
 }
 
-/* Standings driver-row grid. Inline styles can't switch templates at a
-   breakpoint, so the column layout lives here: 3 columns on mobile (POS,
-   name+team, PTS — the colour strip, CODE and WINS cells are hidden via
-   `hidden md:block`), widening to the full 6-column layout from md up. */
-.standings-grid {
-  grid-template-columns: 38px minmax(0, 1fr) 52px;
-  gap: 10px;
+/* Desktop navigation: one red line, under the page you are on or pointing at. */
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 clamp(9px, 0.85vw, 16px);
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  transition: color 160ms;
 }
-@media (min-width: 768px) {
-  .standings-grid {
-    grid-template-columns: 44px 6px 56px minmax(0, 1fr) 80px 60px;
-  }
-}
-
-/* Animated navbar hover underline (scaleX from left). */
-.nav-underline::after {
+.nav-link::after {
   content: "";
   position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 10px;
-  height: 1.5px;
-  background: #ff1801;
+  inset: auto clamp(9px, 0.85vw, 16px) 0;
+  height: 3px;
+  background: var(--color-signal-red);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
-.nav-underline:hover::after {
-  transform: scaleX(1);
-}
+.nav-link:hover, .nav-link[aria-current="page"] { color: var(--color-text-primary); }
+.nav-link:hover::after, .nav-link[aria-current="page"]::after { transform: scaleX(1); }
+.nav-link[data-live] { background: var(--color-signal-red); color: var(--color-bg-ink); font-weight: 700; }
+
+.menu-in { animation: menu-in 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes menu-in { from { transform: translateX(28px); opacity: 0; } }
 
 /* Accessibility: honour the user's reduced-motion preference. Neutralises CSS
    animations/transitions (incl. the ticker marquee); GSAP is handled in lib/gsap.ts. */

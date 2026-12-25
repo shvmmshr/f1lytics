@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { disabled, jsonError, readJson, unauthorized } from "@/lib/lockin/http";
 import { validatePicks } from "@/lib/lockin/picks";
 import { getPicks, upsertPicks } from "@/lib/lockin/queries";
+import { getSettlementStatus } from "@/lib/lockin/settle";
 import { getOpenRound, getRoundByDate, getRoundState, toRoundSummary } from "@/lib/lockin/rounds";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +18,11 @@ export async function GET(req: Request): Promise<Response> {
   const raceDate = new URL(req.url).searchParams.get("round");
   const round = raceDate ? getRoundByDate(raceDate) : getOpenRound(now);
   if (!round) return jsonError(404, "No such round");
-  const picks = await getPicks(user.id, round.raceDate);
-  return NextResponse.json({ round: toRoundSummary(round), state: getRoundState(round, now, false), picks });
+  const [picks, settlement] = await Promise.all([
+    getPicks(user.id, round.raceDate),
+    now >= round.raceEndsAtMs ? getSettlementStatus(round.raceDate) : null,
+  ]);
+  return NextResponse.json({ round: toRoundSummary(round), state: getRoundState(round, now, settlement?.raceSettled ?? false), picks });
 }
 
 const putSchema = z.object({ raceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), picks: z.unknown() });

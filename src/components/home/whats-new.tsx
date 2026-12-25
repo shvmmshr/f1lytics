@@ -6,10 +6,13 @@ import { ARCHIVE_SEASON, CURRENT_SEASON, seasonPath } from "@/lib/season";
 import { outlinePath } from "@/lib/track/geometry";
 import styles from "./home.module.css";
 
+/** Every third point is plenty at 64 pixels, and a third of the page weight. */
+const ICON_POINTS = 3;
+
 function Outline({ circuit, gone = false }: { circuit: Circuit; gone?: boolean }) {
   return (
     <Link href={seasonPath(circuit.season, `/circuits/${circuit.slug}`)} className={styles.outlineItem} data-gone={gone}>
-      <svg viewBox="-1080 -1080 2160 2160" aria-hidden><path d={outlinePath(outlines[circuit.id])} /></svg>
+      <svg viewBox="-1080 -1080 2160 2160" aria-hidden><path d={outlinePath(outlines[circuit.id], ICON_POINTS)} /></svg>
       <span>{circuit.city}</span>
     </Link>
   );

@@ -27,6 +27,9 @@ export interface TourStop {
 /** Share of the scroll between two rounds that the circuit holds still, at each end. */
 const HOLD = 0.32;
 
+/** Where the view sticks, under the header: `top` of .tourView in home.module.css. */
+const STICKY_TOP = 64;
+
 /** Whole numbers are rounds at rest; fractions are part-way through a morph. */
 function morphProgress(position: number): { from: number; t: number } {
   const from = Math.floor(position);
@@ -40,44 +43,62 @@ export function SeasonTour({ season, stops, cars }: { season: number; stops: Tou
   const canvas = useRef<HTMLCanvasElement>(null);
   const outlines = useRef<Record<VenueId, Shape> | null>(null);
   const position = useRef(0);
-  const drawn = useRef("");
+  /** Page offset where the tour starts and how far it scrolls, measured on resize so scrolling never reads layout. */
+  const travel = useRef({ start: 0, length: 0 });
+  const drawn = useRef({ from: -1, t: -1 });
   const [active, setActive] = useState(0);
+  const lastIndex = Math.max(0, stops.length - 1);
 
   const readPosition = useCallback(() => {
-    const element = root.current;
-    if (!element) return;
-    const travel = element.offsetHeight - window.innerHeight;
-    const share = travel > 0 ? Math.min(1, Math.max(0, -element.getBoundingClientRect().top / travel)) : 0;
-    position.current = share * (stops.length - 1);
+    const { start, length } = travel.current;
+    const share = length > 0 ? Math.min(1, Math.max(0, (window.scrollY - start) / length)) : 0;
+    position.current = share * lastIndex;
     setActive(Math.round(position.current));
-  }, [stops.length]);
+  }, [lastIndex]);
 
   useEffect(() => {
-    const first = requestAnimationFrame(readPosition);
-    window.addEventListener("scroll", readPosition, { passive: true });
-    window.addEventListener("resize", readPosition);
-    return () => {
-      cancelAnimationFrame(first);
+    const element = root.current;
+    if (!element) return;
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      travel.current = { start: box.top + window.scrollY - STICKY_TOP, length: box.height - window.innerHeight + STICKY_TOP };
+      readPosition();
+    };
+    // Watching the body also catches sections above the tour changing height.
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(document.body);
+    const nearby = new IntersectionObserver((entries) => {
       window.removeEventListener("scroll", readPosition);
-      window.removeEventListener("resize", readPosition);
+      if (entries[entries.length - 1].isIntersecting) window.addEventListener("scroll", readPosition, { passive: true });
+      readPosition();
+    }, { rootMargin: "120px" });
+    nearby.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      sizes.disconnect();
+      nearby.disconnect();
+      window.removeEventListener("scroll", readPosition);
+      window.removeEventListener("resize", measure);
     };
   }, [readPosition]);
 
   useTrackCanvas(canvas, {
+    sceneKey: `${season} ${stops.map((stop) => stop.id).join(" ")}`,
     cars,
     lapSeconds: 15,
     trackWidth: 0.019,
     load: async () => {
       outlines.current = await loadOutlines();
+      drawn.current = { from: -1, t: -1 };
       return outlines.current[stops[0].id];
     },
-    beforeFrame: (renderer) => {
+    beforeFrame: (renderer, still) => {
       if (!outlines.current) return;
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const { from, t } = still ? { from: Math.round(position.current), t: 0 } : morphProgress(position.current);
-      const key = `${from}:${t.toFixed(3)}`;
-      if (key === drawn.current) return;
-      drawn.current = key;
+      const last = drawn.current;
+      if (from === last.from && Math.abs(t - last.t) < 0.001) return;
+      last.from = from;
+      last.t = t;
       const here = outlines.current[stops[from].id];
       const next = stops[from + 1];
       renderer.setShape(t > 0 && next ? morph(here, outlines.current[next.id], t) : here);
@@ -85,11 +106,8 @@ export function SeasonTour({ season, stops, cars }: { season: number; stops: Tou
   });
 
   const goTo = (index: number) => {
-    const element = root.current;
-    if (!element) return;
-    const start = element.getBoundingClientRect().top + window.scrollY;
-    const travel = element.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: start + (index / (stops.length - 1)) * travel });
+    const { start, length } = travel.current;
+    window.scrollTo({ top: start + (lastIndex > 0 ? index / lastIndex : 0) * length });
   };
 
   const stop = stops[active];

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { F1, Mono } from "@/components/shared/broadcast";
+import styles from "@/components/lockin/game.module.css";
 import { ComingSoon } from "@/components/lockin/coming-soon";
 import { PicksCard } from "@/components/lockin/picks-card";
+import { nowMs } from "@/lib/clock";
 import { env } from "@/lib/env";
 import { getShare } from "@/lib/lockin/queries";
-import { getRoundByDate, toRoundSummary } from "@/lib/lockin/rounds";
+import { getOpenRound, getRoundByDate, toRoundSummary } from "@/lib/lockin/rounds";
+import { hasOutcome } from "@/lib/lockin/scoring";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -31,35 +33,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ShareCardPage({ params }: Props) {
   const { shareId } = await params;
-  if (!env.lockInEnabled) return <ComingSoon />;
+  if (!env.lockInEnabled) return <ComingSoon title="Shared cards are not open yet" text="They arrive with accounts. You can fill in a practice card now." />;
   const share = await getShare(shareId);
   if (!share) notFound();
   const round = getRoundByDate(share.raceDate);
   if (!round) notFound();
-  const result = share.result.raceSettled || share.result.pole ? { ...share.result } : null;
+  const { raceSettled, ...result } = share.result;
+  const open = getOpenRound(nowMs());
 
   return (
-    <div className="mx-auto max-w-2xl" style={{ padding: "clamp(24px, 4vw, 40px) clamp(12px, 3vw, 24px)" }}>
+    <div className={`${styles.shell} mx-auto max-w-5xl`}>
       <PicksCard
+        heading="h1"
         round={toRoundSummary(round)}
         picks={share.picks}
-        result={result}
+        result={raceSettled || hasOutcome(result) ? result : null}
         breakdown={share.score?.breakdown ?? null}
         displayName={share.displayName}
         points={share.score?.points ?? null}
         rank={share.score?.rank ?? null}
         players={share.score?.players ?? null}
-        sealed={!share.result.raceSettled}
       />
-      <div className="mt-6" style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "clamp(16px, 3vw, 24px)" }}>
-        <Mono style={{ fontSize: 11, color: F1.red, letterSpacing: "0.22em", fontWeight: 700 }}>YOUR TURN</Mono>
-        <p className="mt-2" style={{ color: F1.fg2, fontSize: 15, lineHeight: 1.6 }}>
-          Call pole, the podium and the fastest lap before the next race weekend. Free, no app, one tap to sign in.
-        </p>
-        <Link href="/lockin" className="font-display mt-4 inline-block" style={{ background: F1.red, color: F1.ink, fontSize: 16, fontWeight: 700, letterSpacing: "0.06em", padding: "12px 22px" }}>
-          LOCK IN YOUR CALLS
-        </Link>
-      </div>
+      <section className="mt-12 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h2 className={styles.h2}>Think you can do better?</h2>
+          <p className="mt-3 max-w-prose leading-relaxed text-text-secondary">{open ? `The ${open.fullName} is next. Call pole, the podium and the fastest lap for free.` : "The season is over. The daily strategy calls carry on."}</p>
+        </div>
+        <Link href={open ? "/lockin" : "/lockin/daily"} className={styles.primary}>{open ? "Make your calls" : "Play today’s Pit Wall"}</Link>
+      </section>
     </div>
   );
 }

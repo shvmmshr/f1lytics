@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { F1, Mono } from "@/components/shared/broadcast";
+import { F1 } from "@/components/shared/broadcast";
 import type { PointsPerRound } from "@/lib/analytics/comparison";
 
 /* ── Points Progression Chart ── */
@@ -58,9 +58,7 @@ export function PointsProgressionChart({
         className="flex items-center justify-center"
         style={{ height: 192 }}
       >
-        <Mono style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.18em" }}>
-          NO RACE DATA
-        </Mono>
+        <p className="text-sm text-text-secondary">No points have been scored yet.</p>
       </div>
     );
   }
@@ -72,12 +70,12 @@ export function PointsProgressionChart({
           <CartesianGrid strokeDasharray="2 4" stroke={F1.line} />
           <XAxis
             dataKey="round"
-            tick={{ fill: F1.fg3, fontSize: 10, fontFamily: "var(--font-mono)" }}
+            tick={{ fill: F1.fg2, fontSize: 11, fontFamily: "var(--font-mono)" }}
             tickLine={false}
             axisLine={{ stroke: F1.line }}
           />
           <YAxis
-            tick={{ fill: F1.fg3, fontSize: 10, fontFamily: "var(--font-mono)" }}
+            tick={{ fill: F1.fg2, fontSize: 11, fontFamily: "var(--font-mono)" }}
             tickLine={false}
             axisLine={{ stroke: F1.line }}
             width={36}
@@ -94,11 +92,8 @@ export function PointsProgressionChart({
           />
           <Legend
             wrapperStyle={{
-              fontSize: 10,
-              fontFamily: "var(--font-mono)",
-              letterSpacing: "0.14em",
+              fontSize: 14,
               paddingTop: 8,
-              textTransform: "uppercase",
             }}
           />
           <Line
@@ -108,7 +103,7 @@ export function PointsProgressionChart({
             name={nameA}
             stroke={colorA}
             strokeWidth={2}
-            dot={{ r: 3, fill: colorA }}
+            dot={false}
             activeDot={{ r: 5 }}
           />
           <Line
@@ -118,7 +113,7 @@ export function PointsProgressionChart({
             name={nameB}
             stroke={colorB}
             strokeWidth={2}
-            dot={{ r: 3, fill: colorB }}
+            dot={false}
             activeDot={{ r: 5 }}
           />
         </LineChart>

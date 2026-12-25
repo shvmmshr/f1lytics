@@ -1,4 +1,4 @@
-import { and, asc, between, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, between, count, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { CURRENT_SEASON, type Season } from "@/lib/season";
 import { getDb } from "@/lib/db/client";
 import { leagueMembers, leagues, predictions, profiles, roundResults, scores } from "@/lib/db/schema";
@@ -108,48 +108,66 @@ export interface SeasonRow {
   rank: number;
 }
 
-const SEASON_CAP = 5000;
-
 /** Race dates are ISO text, so a season is a plain range. */
 const inSeason = (column: typeof scores.raceDate | typeof roundResults.raceDate, season: Season) => between(column, `${season}-01-01`, `${season}-12-31`);
 
-/** Totals for every player with at least one settled round this season, ranked. */
-export async function getSeasonLeaderboard(limit = 100, filterUserIds?: string[], season: Season = CURRENT_SEASON): Promise<SeasonRow[]> {
-  const db = getDb();
-  const rows = await db
+/**
+ * One row per player, counting only rounds whose race has settled: qualifying
+ * and sprint points are provisional until then. The settled date decides, not
+ * scores.rank, because that is the fact the rest of the page reads.
+ */
+function seasonTotals(season: Season, userIds?: string[]) {
+  return getDb()
     .select({
       userId: scores.userId,
       displayName: profiles.displayName,
       tier: profiles.tier,
-      points: sql<number>`coalesce(sum(${scores.points}), 0)::int`,
-      exactHits: sql<number>`coalesce(sum(${scores.exactHits}), 0)::int`,
-      rounds: sql<number>`count(*)::int`,
+      points: sql<number>`sum(${scores.points})::int`.as("season_points"),
+      exactHits: sql<number>`sum(${scores.exactHits})::int`.as("season_exact_hits"),
+      rounds: sql<number>`count(*)::int`.as("season_rounds"),
       joinedAt: profiles.createdAt,
     })
     .from(scores)
     .innerJoin(profiles, eq(profiles.userId, scores.userId))
-    .where(and(inSeason(scores.raceDate, season), filterUserIds ? inArray(scores.userId, filterUserIds) : undefined))
+    .innerJoin(roundResults, eq(roundResults.raceDate, scores.raceDate))
+    .where(and(inSeason(scores.raceDate, season), isNotNull(roundResults.raceSettledAt), userIds ? inArray(scores.userId, userIds) : undefined))
     .groupBy(scores.userId, profiles.displayName, profiles.tier, profiles.createdAt)
-    .limit(SEASON_CAP);
-  const ranked = rows
-    .map((r) => ({ ...r, joinedAtMs: r.joinedAt.getTime() }))
-    .sort(compareSeason);
+    .as("totals");
+}
+
+/** Every player with at least one settled round this season, ranked. Same order as compareSeason. */
+export async function getSeasonLeaderboard(limit = 100, filterUserIds?: string[], season: Season = CURRENT_SEASON): Promise<SeasonRow[]> {
+  const totals = seasonTotals(season, filterUserIds);
+  const rows = await getDb()
+    .select()
+    .from(totals)
+    .orderBy(desc(totals.points), desc(totals.exactHits), asc(totals.joinedAt))
+    .limit(limit);
   let rank = 0;
   let prev: SeasonRow | null = null;
-  const out: SeasonRow[] = [];
-  ranked.forEach((r, i) => {
-    const row: SeasonRow = { userId: r.userId, displayName: r.displayName, tier: r.tier, points: r.points, exactHits: r.exactHits, rounds: r.rounds, joinedAtMs: r.joinedAtMs, rank: 0 };
+  return rows.map(({ joinedAt, ...totalsRow }, i) => {
+    const row: SeasonRow = { ...totalsRow, joinedAtMs: joinedAt.getTime(), rank: 0 };
     if (!prev || compareSeason(prev, row) !== 0) rank = i + 1;
     row.rank = rank;
     prev = row;
-    out.push(row);
+    return row;
   });
-  return out.slice(0, limit);
 }
 
-export async function getUserSeason(userId: string): Promise<SeasonRow | null> {
-  const all = await getSeasonLeaderboard(SEASON_CAP);
-  return all.find((r) => r.userId === userId) ?? null;
+/** A player's own totals, ranked by counting who is ahead, so it works at any depth of the table. */
+export async function getUserSeason(userId: string, season: Season = CURRENT_SEASON): Promise<SeasonRow | null> {
+  const [mine] = await getSeasonLeaderboard(1, [userId], season);
+  if (!mine) return null;
+  const totals = seasonTotals(season);
+  const [ahead] = await getDb()
+    .select({ n: count() })
+    .from(totals)
+    .where(or(
+      gt(totals.points, mine.points),
+      and(eq(totals.points, mine.points), gt(totals.exactHits, mine.exactHits)),
+      and(eq(totals.points, mine.points), eq(totals.exactHits, mine.exactHits), lt(totals.joinedAt, new Date(mine.joinedAtMs))),
+    ));
+  return { ...mine, rank: (ahead?.n ?? 0) + 1 };
 }
 
 // ── Share cards ──────────────────────────────────────────────────────────

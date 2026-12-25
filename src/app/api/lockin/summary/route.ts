@@ -3,7 +3,7 @@ import { env } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth/session";
 import { disabled, jsonError } from "@/lib/lockin/http";
 import { countPlayers, getPicks, getUserRoundScore } from "@/lib/lockin/queries";
-import { getOpenRound, getRoundByDate, getRoundState, toRoundSummary } from "@/lib/lockin/rounds";
+import { firstPhaseEndsAtMs, getOpenRound, getRoundByDate, getRoundState, toRoundSummary } from "@/lib/lockin/rounds";
 import { ensureSettled, type SettlementStatus } from "@/lib/lockin/settle";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export async function GET(req: Request): Promise<Response> {
   if (!round) return jsonError(404, "No such round");
 
   let status: SettlementStatus | null = null;
-  if (now >= round.qualiEndsAtMs) {
+  if (now >= firstPhaseEndsAtMs(round)) {
     try {
       status = await ensureSettled(round, { nowMs: now });
     } catch (err) {

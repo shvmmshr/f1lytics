@@ -96,6 +96,26 @@ export function trustedCircuitImage(html: string, season: number): string | null
   return null;
 }
 
+const UPSTREAM_SESSIONS = [["FirstPractice", "fp1"], ["SecondPractice", "fp2"], ["ThirdPractice", "fp3"], ["SprintQualifying", "sprintQualifying"], ["Sprint", "sprint"], ["Qualifying", "qualifying"]] as const;
+interface UpstreamSlot { date?: string; time?: string }
+type UpstreamEvent = UpstreamSlot & Partial<Record<(typeof UPSTREAM_SESSIONS)[number][0], UpstreamSlot>>;
+
+/** An event's timetable, or null while any listed session (or the timetable itself) is still without a time. */
+export function publishedSessions(event: UpstreamEvent): Record<string, string> | null {
+  const stamp = (slot: UpstreamSlot) => (slot.date && slot.time ? `${slot.date}T${slot.time}` : null);
+  const race = stamp(event);
+  if (!race || !event.Qualifying) return null;
+  const sessions: Record<string, string> = { race };
+  for (const [upstream, local] of UPSTREAM_SESSIONS) {
+    const slot = event[upstream];
+    if (!slot) continue;
+    const time = stamp(slot);
+    if (!time) return null;
+    sessions[local] = time;
+  }
+  return sessions;
+}
+
 /** Routine timetable corrections must not move race identities or reopen picks. */
 export function validateScheduleRefresh(previous: Record<string, string>, candidate: Record<string, string>, raceDate: string, now: number) {
   if (!candidate.race?.startsWith(`${raceDate}T`)) throw new Error("Race date changed; manual calendar reconciliation required");

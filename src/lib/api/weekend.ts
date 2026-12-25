@@ -1,7 +1,8 @@
 import { getSessions, getSessionResult, getDrivers, getRaceStartingGrid } from "./openf1";
 import { getQualifyingResults, getRaceResults } from "./jolpica";
 import type { OpenF1Session } from "./types";
-import { CIRCUIT_LIST, getApiRound, type Circuit } from "@/lib/constants";
+import { getApiRound, getCircuits, type Circuit } from "@/lib/constants";
+import { SEASONS } from "@/lib/season";
 import { teamColorForName } from "@/lib/constructor-map";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
 import { formatLapTime } from "@/lib/utils";
@@ -171,7 +172,8 @@ export async function getStartingGrid(circuit: Circuit): Promise<StartingGrid | 
  */
 export async function getRecentRace(): Promise<RecentRace | null> {
   const now = Date.now();
-  const recent = CIRCUIT_LIST.filter((c) => {
+  // Every season: the last finale is still the latest race when the calendar turns over.
+  const recent = SEASONS.flatMap(getCircuits).filter((c) => {
     if (c.cancelled) return false;
     const startIso = getWeekendSchedule(c.raceDate)?.race;
     if (!startIso) return false;
@@ -193,7 +195,7 @@ export async function getRecentRace(): Promise<RecentRace | null> {
           familyName: r.Driver.familyName,
           teamName: r.Constructor.name,
           teamColor: teamColorFromName(r.Constructor.name),
-          time: `${Number.parseFloat(r.points).toFixed(0)} PTS`,
+          time: `${Number.parseFloat(r.points).toFixed(0)} points`,
         }));
       return { raceDate: recent.raceDate, slug: recent.slug, name: recent.name, round: getApiRound(recent), podium };
     }

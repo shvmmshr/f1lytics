@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { F1, Mono, Brackets } from "@/components/shared/broadcast";
 import type { RoundState, RoundSummary } from "@/lib/lockin/rounds";
 import type { Breakdown, Picks } from "@/lib/lockin/scoring";
+import styles from "./game.module.css";
 
 interface Summary {
   round: RoundSummary;
@@ -40,44 +40,21 @@ export function LockInPanel({ raceDate, slug }: { raceDate: string; slug: string
   }, [raceDate]);
 
   if (summary === null || summary === "off") return null;
-  const { state, players, me } = summary;
-  const href = `/lockin/${slug}`;
-  const label =
-    state === "open"
-      ? "OPEN FOR CALLS"
-      : state === "locked"
-        ? "CALLS LOCKED"
-        : state === "settling"
-          ? "RESULTS PENDING"
-          : state === "settled"
-            ? "SETTLED"
-            : "OPENS SOON";
-  const color = state === "open" ? F1.red : state === "settled" ? F1.green : F1.amber;
+  const { round, state, players, me } = summary;
+  const deadline = round.isSprint ? "sprint qualifying" : "qualifying";
+  const headline = me?.score ? `You scored ${me.score.points}${me.score.rank && me.score.players ? `, finishing ${me.score.rank} of ${me.score.players}` : " so far"}`
+    : me?.picks ? (state === "open" ? "Your calls are in" : "Your calls are locked")
+    : state === "open" ? "Call the podium"
+    : state === "upcoming" ? "Calls open soon"
+    : state === "settled" ? "See who called it" : "Calls are closed";
+  const detail = state === "open" ? (me?.picks ? `Change them until ${deadline}.` : `Lock In closes when ${deadline} starts.`)
+    : state === "settling" ? "Waiting for the official result."
+    : players > 0 ? `${players} ${players === 1 ? "player" : "players"} locked in.` : "Lock In, our free predictions game.";
 
   return (
-    <Link href={href} className="relative block transition-shadow hover:shadow-[inset_0_0_0_999px_rgba(255,255,255,0.03)]" style={{ background: F1.bg2, border: `1px solid ${F1.line}`, padding: "14px 16px", textDecoration: "none", color: F1.fg }}>
-      <Brackets color={color} size={10} />
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span className="flex items-center gap-3">
-          <Mono style={{ fontSize: 11, color, letterSpacing: "0.22em", fontWeight: 700 }}>LOCK IN · {label}</Mono>
-          <Mono style={{ fontSize: 10, color: F1.fg3, letterSpacing: "0.16em" }}>
-            {players} {players === 1 ? "PLAYER" : "PLAYERS"}
-          </Mono>
-        </span>
-        <span className="font-display" style={{ fontSize: 16, fontWeight: 600 }}>
-          {me?.score
-            ? `You scored ${me.score.points}${me.score.rank ? `, P${me.score.rank}` : ""}`
-            : me?.picks
-              ? state === "open"
-                ? "Your calls are in. Change them until qualifying"
-                : "Your calls are locked"
-              : state === "open"
-                ? "Call pole, the podium and fastest lap"
-                : state === "settled"
-                  ? "See who called it"
-                  : "See the calls"}
-        </span>
-      </div>
+    <Link href={`/lockin/${slug}`} className={styles.leagueRow}>
+      <strong>{headline}</strong>
+      <span className={styles.panelDetail}>{detail}</span>
     </Link>
   );
 }

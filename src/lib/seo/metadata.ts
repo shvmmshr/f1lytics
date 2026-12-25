@@ -16,8 +16,6 @@ export interface PageMetadataInput {
   absoluteTitle?: boolean;
   noIndex?: boolean;
   imagePath?: `/${string}`;
-  /** Eyebrow on the generated social card, e.g. "DRIVER PROFILE". */
-  imageEyebrow?: string;
   /** Optional query context for a share variant; the page canonical stays unchanged. */
   imageContext?: `/${string}`;
 }
@@ -39,11 +37,10 @@ export function createPageMetadata({
   absoluteTitle = false,
   noIndex = false,
   imagePath,
-  imageEyebrow,
   imageContext,
 }: PageMetadataInput): Metadata {
   const url = absoluteUrl(path);
-  const generated = socialImagePath({ title, description, path: imageContext ?? path, eyebrow: imageEyebrow });
+  const generated = socialImagePath({ title, path: imageContext ?? path });
   const image = absoluteUrl(imagePath ? versionedImagePath(imagePath) : generated);
 
   return {

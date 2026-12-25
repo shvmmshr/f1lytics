@@ -64,6 +64,22 @@ describe("dated Haas lineup", () => {
     expect(driverById("ocon")?.code).toBe("OCO");
   });
 
+  it("has no entries for a season the site does not hold", () => {
+    for (const raceDate of ["2025-03-16", "2028-03-14"]) {
+      expect(getEligibleDriverIds(raceDate).size).toBe(0);
+      expect(getBoardDrivers(raceDate)).toEqual([]);
+      expect(validatePicks(good, { isSprint: true, raceDate }).ok).toBe(false);
+    }
+  });
+
+  it("gives each season's board its own car numbers", () => {
+    const number = (raceDate: string) => getBoardDrivers(raceDate).find((d) => d.id === "norris")?.number;
+    expect(number("2026-10-25")).toBe(1);
+    expect(number("2027-03-14")).toBe(4);
+    expect(driverById("norris", 2026)?.number).toBe(1);
+    expect(driverById("ocon", 2027)?.code).toBe("OCO");
+  });
+
   it("preserves the Mexico-only Hirakawa exception without remapping his identity", () => {
     expect(manifest.confirmedSubstitutions.filter(entry => entry.sourceId === "ryo_hirakawa")).toEqual([{
       sourceId: "ryo_hirakawa", teamId: "haas", dates: ["2026-11-01"],

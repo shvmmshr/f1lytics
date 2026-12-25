@@ -68,7 +68,7 @@ export const CIRCUIT_GUIDES: Record<VenueId, CircuitGuide> = {
   },
   bahrain: {
     kind: "Permanent circuit",
-    intro: "Sakhir’s desert layout combines long straights, heavy braking and slow-corner traction. Wind and changing temperatures can alter the balance through a weekend. The circuit remains part of Formula 1’s history even though its scheduled April 2026 Grand Prix was cancelled.",
+    intro: "Sakhir’s desert layout combines long straights, heavy braking and slow-corner traction. Wind and changing temperatures can alter the balance through a weekend. Its April 2026 race was cancelled.",
     sections: [
       ["T1–3", "Stop, rotate, accelerate", "A tight opening right-hander leads straight into another direction change. Traction through the exit prepares the uphill run."],
       ["T9–10", "The downhill braking test", "Turn 10 asks the driver to slow and turn at the same time. A front-wheel lock-up can undo a good approach."],
@@ -79,7 +79,7 @@ export const CIRCUIT_GUIDES: Record<VenueId, CircuitGuide> = {
   },
   jeddah: {
     kind: "Street circuit",
-    intro: "Jeddah threads fast, sweeping corners between walls along the Red Sea waterfront. Unlike a typical slow street circuit, it asks for sustained commitment and constant attention to the next bend. Its scheduled 2026 event was cancelled; the circuit guide remains available as a reference.",
+    intro: "Jeddah threads fast, sweeping corners between walls along the Red Sea waterfront. Unlike a typical slow street circuit, it asks for sustained commitment and constant attention to the next bend. Its 2026 race was cancelled.",
     sections: [
       ["T1–2", "The first heavy stop", "The opening chicane interrupts the fast run past the pits. Braking and the second apex both matter in a close fight."],
       ["T4–10", "The wall-lined sequence", "A string of quick bends rewards accurate placement. Small corrections can disrupt the line through several following corners."],
@@ -200,14 +200,14 @@ export const CIRCUIT_GUIDES: Record<VenueId, CircuitGuide> = {
   },
   madrid: {
     kind: "Hybrid circuit",
-    intro: "Madring brings Formula 1 to the roads and purpose-built sections around IFEMA Madrid. The new venue pairs fast public-road stretches with elevation changes and the banked La Monumental corner. This is a new circuit’s championship debut, separate from Madrid’s earlier races at Jarama.",
+    intro: "Madring brings Formula 1 to the roads and purpose-built sections around IFEMA Madrid. The circuit pairs fast public-road stretches with elevation changes and the banked La Monumental corner. It joined the championship in 2026 and is separate from Madrid’s earlier races at Jarama.",
     sections: [
       ["T1–5", "The urban run", "The opening corners feed the fast public-road section. A long acceleration phase ends in a much slower braking zone."],
       ["T12", "La Monumental", "The long, banked right-hander is the lap’s signature. Watch the line through the banking and the transition into Turn 13."],
       ["T20–22", "The IFEMA finish", "Slow corners beside the exhibition halls complete the lap. Accurate rotation and traction prepare the return to the pit straight."],
     ],
     setup: "The street and purpose-built sections ask different questions. Look for the balance between stability in the banking and agility through the slow closing corners.",
-    racing: "At a new venue, practice is especially useful for reading how grip develops. Follow the heavy braking approaches and avoid treating early pace as a settled order.",
+    racing: "With so little history here, practice is especially useful for reading how grip develops. Follow the heavy braking approaches and avoid treating early pace as a settled order.",
   },
   baku: {
     kind: "Street circuit",

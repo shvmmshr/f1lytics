@@ -1,6 +1,4 @@
 import { nowMs } from "@/lib/clock";
-import { ChampionCelebration } from "@/components/home/champion-celebration";
-import { showChampion } from "@/lib/home/champion";
 import { Hero } from "@/components/home/hero";
 import { SeasonArchiveSection } from "@/components/home/season-archive-section";
 import { SeasonTour } from "@/components/home/season-tour";
@@ -9,9 +7,11 @@ import { GridLineup } from "@/components/home/grid-lineup";
 import { LockInTeaser } from "@/components/home/lock-in-teaser";
 import outlines from "@/lib/data/circuit-outlines.json";
 import { getTourStops } from "@/lib/home/tour-stops";
+import { outlinePath } from "@/lib/track/geometry";
 import { getStatsSeason } from "@/lib/season-state";
 import { CURRENT_SEASON } from "@/lib/season";
 import { NewsStrip } from "@/components/home/news-strip";
+import styles from "@/components/home/home.module.css";
 import {
   getDriverStandings,
   getConstructorStandings,
@@ -133,7 +133,6 @@ export default async function Home() {
 
   return (
     <>
-      {showChampion(nowMs()) && <ChampionCelebration />}
       <Hero
         initialNow={nowMs()}
         initialEvent={event}
@@ -143,7 +142,7 @@ export default async function Home() {
         recentRace={recentRace}
         lockInOpen={env.lockInEnabled && openRound !== undefined}
         standingsSeason={shown}
-        outline={nextCircuit ? outlines[nextCircuit.id] : null}
+        outline={nextCircuit ? outlinePath(outlines[nextCircuit.id]) : null}
         cars={cars}
       />
       <div className="space-y-0">
@@ -153,21 +152,8 @@ export default async function Home() {
         <GridLineup />
         <LockInTeaser round={openRound ? toRoundSummary(openRound) : null} accountsOpen={env.lockInEnabled} />
         <NewsStrip />
-        {/* Single data-source attribution for the whole site (kept off the
-            navbar/footer/ticker on purpose — mentioned once, small, here). */}
-        <div
-          className="text-center font-mono"
-          style={{
-            padding: "18px 24px",
-            fontSize: 9,
-            letterSpacing: "0.18em",
-            color: "#A1A1AA",
-            background: "#08080A",
-            borderTop: "1px solid #27272A",
-          }}
-        >
-          DATA FROM OPENF1, JOLPICA-F1 AND F1 LIVE TIMING. NOT AFFILIATED WITH FORMULA 1.
-        </div>
+        {/* The one data credit for the whole site. */}
+        <p className={styles.credits}>Data from OpenF1, Jolpica-F1 and F1 live timing. Not affiliated with Formula 1.</p>
       </div>
     </>
   );

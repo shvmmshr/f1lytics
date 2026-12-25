@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * The five start lights. On page load they illuminate one by one, hold, then
  * extinguish TOGETHER — lights out, the race is on. Pure CSS (see

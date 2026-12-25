@@ -8,7 +8,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return createPageMetadata({
     title: car ? `${car.year} ${car.team} ${car.name} · ${car.driver}` : "Legendary F1 Cars in 3D: RB19, W11, F2004 & More",
     description: car ? car.story : `Explore ${GARAGE_LEGENDS.length} legendary F1 cars in 3D, from Senna’s MP4/4 to Verstappen’s RB19, with Vettel’s RB9, Button’s Brawn and Alonso’s Renault R25.`,
-    path: "/garage", imageEyebrow: "THE GARAGE · LEGENDS",
+    path: "/garage",
     imageContext: car ? `/garage?car=${car.id}` : "/garage",
   });
 }

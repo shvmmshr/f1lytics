@@ -15,9 +15,6 @@ import { StandingsView } from "@/app/(season)/standings/standings-view";
 // Vitest's node transform uses classic JSX; Next uses its automatic runtime.
 vi.stubGlobal("React", React);
 afterAll(() => vi.unstubAllGlobals());
-vi.mock("@/app/(season)/drivers/drivers-grid", () => ({
-  DriversGrid: ({ children }: { children: React.ReactNode }) => children,
-}));
 vi.mock("@/lib/api/jolpica", () => ({
   getDriverStandings: vi.fn(async (season: string) => season === "2026" ? [standing] : []),
   getConstructorStandings: vi.fn(async () => []),

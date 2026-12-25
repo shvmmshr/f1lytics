@@ -14,6 +14,8 @@ import type {
   OpenF1SessionResult,
   OpenF1StartingGrid,
 } from "./types";
+import { getCircuits } from "@/lib/constants/circuits";
+import { isSeason } from "@/lib/season";
 import { fetchWithRetry } from "./fetch-retry";
 
 const BASE_URL = "https://api.openf1.org/v1";
@@ -78,9 +80,10 @@ async function fetchOpenF1<T>(
  *  detected immediately rather than up to an hour late. */
 export async function getSessions(
   params: QueryParams = {},
-  noStore = false
+  noStore = false,
+  revalidate = 3600
 ): Promise<OpenF1Session[]> {
-  return fetchOpenF1<OpenF1Session>("/sessions", params, 3600, noStore);
+  return fetchOpenF1<OpenF1Session>("/sessions", params, revalidate, noStore);
 }
 
 /** Get the most recent session of a given type (defaults to "Race"). */
@@ -103,18 +106,27 @@ export function latestFinishedSession(sessions: readonly OpenF1Session[], now: n
     .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start))[0];
 }
 
+/** False only when the reviewed calendar shows that no race of the year has started. */
+function mayHaveRaced(year: number, now: number): boolean {
+  return !isSeason(year) || getCircuits(year).some((c) => !c.cancelled && Date.parse(`${c.raceDate}T${c.raceTime}`) <= now);
+}
+
 /**
  * Resolve the session_key of the most recently COMPLETED race, for the live
- * page's replay/demo button. Returns null if none found.
+ * page's review link. Returns null if none found. Cached, unlike the session
+ * lookup in /api/live: this never decides whether something is live.
  */
 export async function getLatestCompletedRaceKey(
   year = new Date().getFullYear()
 ): Promise<number | null> {
   try {
-    // Between seasons the newest finished race is in the previous calendar year.
-    for (const season of [year, year - 1]) {
-      const sessions = await getSessions({ year: season, session_type: "Race" }, true);
-      const latest = latestFinishedSession(sessions, Date.now());
+    const now = Date.now();
+    // Between seasons the newest finished race is in the previous calendar year,
+    // and OpenF1 may answer an unstarted year with an error, so do not ask. Once
+    // racing has begun an error means "unknown": never pass off last year's finale.
+    for (const season of mayHaveRaced(year, now) ? [year, year - 1] : [year - 1]) {
+      const sessions = await getSessions({ year: season, session_type: "Race" }, false, season === year ? 300 : 86400);
+      const latest = latestFinishedSession(sessions, now);
       if (latest) return latest.session_key;
     }
     return null;

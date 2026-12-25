@@ -78,6 +78,12 @@ export function collectionSchema(
   ];
 }
 
+const countryNames = new Intl.DisplayNames("en", { type: "region" });
+
+function countryName(code: string): string {
+  return countryNames.of(code) ?? code;
+}
+
 export function driverSchema(driver: Driver, team: Team, season: Season): WithContext<Person> {
   const name = `${driver.firstName} ${driver.lastName}`;
   return {
@@ -87,7 +93,7 @@ export function driverSchema(driver: Driver, team: Team, season: Season): WithCo
     url: absoluteUrl(seasonPath(season, `/drivers/${driver.slug}`)),
     image: absoluteUrl(driver.image as `/${string}`),
     birthDate: driver.dateOfBirth,
-    nationality: driver.nationality,
+    nationality: { "@type": "Country", name: countryName(driver.countryCode) },
     identifier: {
       "@type": "PropertyValue",
       name: "Formula 1 car number",
@@ -155,6 +161,8 @@ export function raceSchema(
     eventStatus: circuit.cancelled
       ? "https://schema.org/EventCancelled"
       : "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    image: absoluteUrl(circuit.trackImage as `/${string}`),
     sport: "Formula 1",
     location: {
       "@type": "Place",

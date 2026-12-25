@@ -5,11 +5,10 @@ import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import { buildPointsProgression } from "./points";
 import { buildLapChart, lapChartView } from "./lap-chart";
 import { isRaceFinisher, raceInsights } from "./results";
-import { parseComparisonSelection } from "./comparison-selection";
 import { buildComparisonStats } from "./comparison";
 
 function result(overrides: Partial<ResultItem> = {}): ResultItem {
-  return { Driver: { code: "NOR", familyName: "Norris", givenName: "Lando" }, Constructor: { constructorId: "mclaren", name: "McLaren" }, points: "25", position: "1", grid: "4", status: "Finished", ...overrides } as ResultItem;
+  return { Driver: { code: "NOR", familyName: "Norris", givenName: "Lando" }, Constructor: { constructorId: "mclaren", name: "McLaren" }, points: "25", position: "1", grid: "4", status: "Finished", positionText: overrides.position ?? "1", ...overrides } as ResultItem;
 }
 const weekends = CIRCUIT_LIST.filter((c) => !c.cancelled);
 function race(index: number, rows: ResultItem[]): RaceResult {
@@ -52,8 +51,9 @@ describe("race insights", () => {
     expect(stats.recentForm.map((r) => r.position)).toEqual([null, 4]);
     expect(stats.avgQualifying).toBeNull();
   });
-  it.each(["Finished", "+1 Lap", "+2 Laps"])("counts %s as a finish", (status) => expect(isRaceFinisher(status)).toBe(true));
-  it.each(["Engine", "Disqualified", "Accident", "Not classified"])("excludes %s from finish metrics", (status) => expect(isRaceFinisher(status)).toBe(false));
+  it.each(["Finished", "Lapped", "+1 Lap", "+2 Laps"])("counts %s as a finish", (status) => expect(isRaceFinisher({ status, positionText: "8" })).toBe(true));
+  it.each(["Engine", "Disqualified", "Accident", "Not classified"])("excludes %s from finish metrics", (status) => expect(isRaceFinisher({ status, positionText: "8" })).toBe(false));
+  it("excludes a lapped car that was not classified", () => expect(isRaceFinisher({ status: "Lapped", positionText: "R" })).toBe(false));
   it("excludes retirements and pit-lane starters from recovery", () => {
     const insights = raceInsights([result({ grid: "0" }), result({ grid: "20", position: "2", status: "Engine" })]);
     expect(insights.find((i) => i.label === "Biggest recovery")).toBeUndefined();
@@ -79,11 +79,4 @@ describe("lap chart normalization", () => {
     const events = [{ date: "2026-01-01T00:00:00Z", lap_number: 2, message: "SAFETY CAR DEPLOYED" }] as OpenF1RaceControl[];
     expect(buildLapChart([{ lap_number: 5, driver_number: 4, lap_duration: 100 }] as OpenF1Lap[], [], events).safetyCars).toEqual([{ startLap: 2, endLap: 5 }]);
   });
-});
-
-it("normalizes malformed comparison links to distinct canonical entrants", () => {
-  const selection = parseComparisonSelection(new URLSearchParams("mode=invalid&driverA=unknown&driverB=unknown&teamA=unknown"));
-  expect(selection.mode).toBe("drivers");
-  expect(selection.driverA).not.toBe(selection.driverB);
-  expect(selection.teamA).not.toBe(selection.teamB);
 });

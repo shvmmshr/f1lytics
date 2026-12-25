@@ -1,8 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type PointerEvent } from "react";
-import { useGSAP } from "@gsap/react";
-import { gsap } from "@/lib/gsap";
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { isHistoryNavigation } from "@/lib/navigation-state";
 import styles from "./home.module.css";
 
@@ -27,6 +25,7 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
   const clipId = useId();
   const root = useRef<HTMLDivElement>(null);
   const drawing = useRef<SVGSVGElement>(null);
+  const reveal = useRef<SVGRectElement>(null);
   const [round, setRound] = useState<number | null>(null);
   const top = Math.ceil(Math.max(...lines.flatMap((line) => line.points)) / 100) * 100;
   const x = (index: number) => (index / rounds.length) * (WIDTH - RIGHT);
@@ -38,14 +37,22 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
     return [...placed, Math.max(own, (placed.at(-1) ?? -Infinity) + LABEL_GAP)];
   }, []);
 
-  useGSAP(() => {
-    if (isHistoryNavigation()) return;
-    // A moving clip, not a dash: dashes are measured on screen once strokes stop scaling.
-    gsap.from("[data-reveal]", {
-      attr: { width: 0 }, duration: 2.2, ease: "power2.inOut",
-      scrollTrigger: { trigger: root.current, start: "top 70%", once: true },
-    });
-  }, { scope: root });
+  // The lines draw themselves once, when the chart scrolls in. A native animation
+  // keeps GSAP off the homepage; until this effect runs the lines are simply visible.
+  useLayoutEffect(() => {
+    const clip = reveal.current;
+    const chart = root.current;
+    if (!clip || !chart || isHistoryNavigation() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wipe = clip.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration: 2200, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+    wipe.pause();
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      wipe.play();
+    }, { rootMargin: "0px 0px -30% 0px" });
+    seen.observe(chart);
+    return () => { seen.disconnect(); wipe.cancel(); };
+  }, []);
 
   const onMove = (event: PointerEvent<HTMLDivElement>) => {
     // The drawing is wider than its box on phones, so measure the drawing.
@@ -66,7 +73,7 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
         ))}
         <text x={0} y={HEIGHT - 6} fill="#84848F" fontSize={13}>Round 1</text>
         <text x={WIDTH - RIGHT} y={HEIGHT - 6} fill="#84848F" fontSize={13} textAnchor="end">Round {rounds.length}</text>
-        <clipPath id={clipId}><rect data-reveal x={0} y={-10} width={WIDTH} height={HEIGHT + 20} /></clipPath>
+        <clipPath id={clipId}><rect ref={reveal} x={0} y={-10} width={WIDTH} height={HEIGHT + 20} /></clipPath>
         <g clipPath={`url(#${clipId})`}>
         {[...lines].reverse().map((line, reversed) => {
           const champion = reversed === lines.length - 1;

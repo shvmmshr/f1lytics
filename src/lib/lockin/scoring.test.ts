@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareSeason, maxPoints, rankRound, scoreRound, tiebreakDistance, type Picks, type RoundResult } from "./scoring";
+import { compareSeason, hasOutcome, maxPoints, rankIfRaceSettled, rankRound, scoreRound, tiebreakDistance, type Picks, type RoundResult } from "./scoring";
 
 const picks: Picks = { pole: "norris", p1: "norris", p2: "antonelli", p3: "russell", fastestLap: "leclerc", marginMs: 10_000, sprintWinner: null };
 const dutch: RoundResult = { pole: "norris", p1: "norris", p2: "antonelli", p3: "russell", fastestLap: "leclerc", marginMs: 11_536, sprintWinner: "russell" };
@@ -59,5 +59,20 @@ describe("tiebreak and ranking", () => {
       { id: "sharp", points: 40, exactHits: 9, joinedAtMs: 30 },
     ].sort(compareSeason);
     expect(rows.map((r) => r.id)).toEqual(["sharp", "early", "late"]);
+  });
+});
+
+describe("partly settled rounds", () => {
+  const none = { pole: null, p1: null, p2: null, p3: null, fastestLap: null, marginMs: null, sprintWinner: null };
+  const rows = [{ points: 3, tiebreakMs: null, exactHits: 1 }, { points: 8, tiebreakMs: 40, exactHits: 2 }];
+
+  it("shows an outcome as soon as the sprint has a winner", () => {
+    expect(hasOutcome(none)).toBe(false);
+    expect(hasOutcome({ ...none, sprintWinner: "norris" })).toBe(true);
+  });
+
+  it("ranks only after the race, and keeps ranks when qualifying settles late", () => {
+    expect(rankIfRaceSettled(rows, false).map((r) => r.rank)).toEqual([null, null]);
+    expect(rankIfRaceSettled(rows, true).map((r) => [r.points, r.rank])).toEqual([[8, 1], [3, 2]]);
   });
 });

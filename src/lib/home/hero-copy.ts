@@ -1,5 +1,5 @@
-import { ARCHIVE_SEASON, CURRENT_SEASON, SEASONS } from "@/lib/season";
-import { formatRound, getCircuitByRaceDate, getCircuits, getRoundCount, getRoundNumber, type Circuit } from "@/lib/constants";
+import { ARCHIVE_SEASON, CURRENT_SEASON, SEASONS, seasonOf, seasonPath } from "@/lib/season";
+import { getCircuitByRaceDate, getCircuits, getRoundCount, getRoundNumber, type Circuit } from "@/lib/constants";
 import { SESSION_LABELS, SESSION_DURATIONS_MS, getActiveSession, getWeekendSchedule, type ActiveSession } from "@/lib/constants/sessions";
 import type { GridRow, RecentRace, StartingGrid } from "@/lib/api/weekend";
 
@@ -60,7 +60,7 @@ export interface HeroLink {
 
 export interface HeroCopy {
   phase: HeroPhase;
-  /** Small mono line above the headline. */
+  /** Small line above the headline. */
   eyebrow: string;
   /** First display line, solid. */
   line1: string;
@@ -130,7 +130,16 @@ export function properName(name: string): string {
     .join(" ");
 }
 
-const rd = (circuit: Circuit): string => `RD ${formatRound(circuit)}`;
+/** "round 14, Spanish Grand Prix" */
+const roundOf = (circuit: Circuit): string => {
+  const round = getRoundNumber(circuit);
+  return round === undefined ? circuit.fullName : `round ${round}, ${circuit.fullName}`;
+};
+
+/** A race lives in its own season, so a finale still opens the right page after the calendar turns over. */
+export function raceHref(race: { raceDate: string; slug: string }): string {
+  return seasonPath(seasonOf(race.raceDate) ?? CURRENT_SEASON, `/races/${race.slug}`);
+}
 
 /** "Sunday 13 September" for a UTC race date. */
 function longDate(raceDate: string): string {
@@ -161,8 +170,7 @@ function aheadOf(rows: GridRow[]): string {
   return "";
 }
 
-const STANDINGS: HeroLink = { label: "VIEW STANDINGS", href: "/standings" };
-const STANDINGS_SECONDARY: HeroLink = { label: "VIEW STANDINGS →", href: "/standings" };
+const STANDINGS: HeroLink = { label: "View standings", href: "/standings" };
 
 const SESSION_SENTENCE: Record<ActiveSession["session"], string> = {
   fp1: "Practice 1",
@@ -182,65 +190,65 @@ function liveCopy(session: ActiveSession): HeroCopy {
   const where = circuit ? ` at ${circuit.city}` : "";
   return {
     phase: "live",
-    eyebrow: `SESSION WINDOW · ${label}`,
+    eyebrow: circuit ? `Scheduled now, ${circuit.fullName}` : "Scheduled now",
     line1: "ON TRACK",
     // "SPRINT QUALIFYING." is the one label that overflows the column.
     line2: fit([`${label}.`, session.session === "sprintQualifying" ? "SPRINT QUALI." : "ON TRACK."]),
     srSuffix: circuit ? ` · ${circuit.fullName}` : null,
     clock: null,
     description: `${SESSION_SENTENCE[session.session]} is scheduled now${where}. Open timing for the current session status and available coverage.`,
-    primary: { label: "WATCH LIVE TIMING", href: "/live" },
+    primary: { label: "Watch live timing", href: "/live" },
     secondary: circuit
-      ? { label: "RACE CENTRE →", href: `/races/${circuit.slug}` }
-      : { label: "EXPLORE RACES →", href: "/races" },
+      ? { label: "Race centre", href: raceHref(circuit) }
+      : { label: "Explore races", href: "/races" },
   };
 }
 
 function clockFor(eventType: HeroCopyInput["eventType"]): HeroCopy["clock"] {
-  return { label: eventType === "sprint" ? "SPRINT IN" : "LIGHTS OUT IN" };
+  return { label: eventType === "sprint" ? "Sprint in" : "Lights out in" };
 }
 
 function gridSetCopy(circuit: Circuit, weekend: HeroWeekend, grid: StartingGrid, eventType: HeroCopyInput["eventType"]): HeroCopy {
   const leader = grid.rows[0];
-  const href = `/races/${weekend.raceSlug}#starting-grid`;
+  const href = `${raceHref(circuit)}#starting-grid`;
   if (grid.status === "qualifying-preview") {
     return {
       phase: "qualifying-preview",
-      eyebrow: `PROVISIONAL GRID · ${rd(circuit)} · ${circuit.fullName.toUpperCase()}`,
+      eyebrow: `Provisional grid for ${roundOf(circuit)}`,
       line1: leader.familyName.toUpperCase(),
       line2: "QUICKEST.",
       srSuffix: ` · ${circuit.fullName}`,
       clock: clockFor(eventType),
       description: `${properName(leader.driverName)} topped qualifying for ${leader.teamName}. This preview uses the qualifying order; the race grid has not been confirmed here.`,
-      primary: { label: "GRID PREVIEW", href },
-      secondary: STANDINGS_SECONDARY,
+      primary: { label: "Grid preview", href },
+      secondary: STANDINGS,
     };
   }
   const pole = leader;
   return {
     phase: "grid-set",
-    eyebrow: `${grid.status === "published-provisional" ? "PUBLISHED GRID · PROVISIONAL" : "GRID SET"} · ${rd(circuit)} · ${circuit.fullName.toUpperCase()}`,
+    eyebrow: `${grid.status === "published-provisional" ? "Published grid, still provisional," : "Starting grid"} for ${roundOf(circuit)}`,
     line1: pole.familyName.toUpperCase(),
     line2: "ON POLE.",
     srSuffix: ` · ${circuit.fullName}`,
     clock: clockFor(eventType),
     description: `${properName(pole.driverName)} takes pole for ${pole.teamName}${aheadOf(grid.rows)}. The published grid includes applied penalties. Full order, schedule and live timing in one place.`,
-    primary: { label: "STARTING GRID", href },
-    secondary: STANDINGS_SECONDARY,
+    primary: { label: "Starting grid", href },
+    secondary: STANDINGS,
   };
 }
 
 function sprintDoneCopy(circuit: Circuit, weekend: HeroWeekend, winner: string, eventType: HeroCopyInput["eventType"]): HeroCopy {
   return {
     phase: "sprint-done",
-    eyebrow: `SPRINT DONE · ${rd(circuit)} · ${circuit.fullName.toUpperCase()}`,
+    eyebrow: `Sprint finished at ${roundOf(circuit)}`,
     line1: surname(winner).toUpperCase(),
     line2: fit(["WINS SPRINT.", "SPRINT WIN."]),
     srSuffix: ` · ${circuit.fullName}`,
     clock: clockFor(eventType),
     description: `${properName(winner)} wins the sprint at ${circuit.city}. Visit the race centre for qualifying, the Grand Prix schedule and published results.`,
-    primary: { label: "RACE CENTRE", href: `/races/${weekend.raceSlug}` },
-    secondary: STANDINGS_SECONDARY,
+    primary: { label: "Race centre", href: raceHref(circuit) },
+    secondary: STANDINGS,
   };
 }
 
@@ -251,14 +259,14 @@ function weekendCopy(circuit: Circuit, weekend: HeroWeekend, eventType: HeroCopy
       : `The ${circuit.fullName} from ${circuit.city}. Qualifying sets the grid. Find the weekend schedule, published results and timing in the race centre.`;
   return {
     phase: "weekend",
-    eyebrow: `RACE WEEKEND · ${rd(circuit)} · ${circuit.fullName.toUpperCase()}`,
+    eyebrow: `Race weekend, ${roundOf(circuit)}`,
     line1: "LIGHTS OUT",
     line2: null,
     srSuffix: ` · ${circuit.fullName}`,
     clock: { label: null },
     description,
-    primary: { label: "RACE CENTRE", href: `/races/${weekend.raceSlug}` },
-    secondary: STANDINGS_SECONDARY,
+    primary: { label: "Race centre", href: raceHref(circuit) },
+    secondary: STANDINGS,
   };
 }
 
@@ -276,7 +284,7 @@ function postRaceCopy(recent: RecentRace, recap = false): HeroCopy {
   ]);
   return {
     phase: "post-race",
-    eyebrow: `${provisional ? "PROVISIONAL RESULT" : recap ? "RACE RECAP" : "CHEQUERED FLAG"} · RD ${String(recent.round).padStart(2, "0")} · ${gpName.toUpperCase()}`,
+    eyebrow: `${provisional ? "Provisional result" : recap ? "Race recap" : "Chequered flag"}, round ${recent.round}, ${gpName}`,
     line1: winner.familyName.toUpperCase(),
     line2,
     srSuffix: ` · ${gpName}`,
@@ -284,8 +292,8 @@ function postRaceCopy(recent: RecentRace, recap = false): HeroCopy {
     description: `${properName(winner.driverName)} wins the ${gpName} for ${winner.teamName}${aheadOf(recent.podium)}. ${
       provisional ? "Provisional until the official classification is published." : "View the classification and explore the race analysis."
     }`,
-    primary: { label: "FULL RESULTS", href: `/races/${recent.slug}` },
-    secondary: STANDINGS_SECONDARY,
+    primary: { label: "Full results", href: raceHref(recent) },
+    secondary: STANDINGS,
   };
 }
 
@@ -298,27 +306,27 @@ function preseasonCopy(opener: Circuit, eventType: HeroCopyInput["eventType"]): 
       : `It starts in ${opener.city} on ${longDate(opener.raceDate)}.`;
   return {
     phase: "preseason",
-    eyebrow: `${opener.season} SEASON · ROUND 1 · ${opener.fullName.toUpperCase()}`,
+    eyebrow: `Round 1 of ${opener.season}, ${opener.fullName}`,
     line1: "LIGHTS OUT",
     line2: null,
     srSuffix: ` · ${opener.season} ${opener.fullName}`,
     clock: { label: null },
     description: `${getRoundCount(opener.season)} rounds, ${sprints} of them sprint weekends. ${firstPoints}`,
-    primary: { label: `${opener.season} CALENDAR`, href: "/calendar" },
-    secondary: { label: `${ARCHIVE_SEASON} SEASON`, href: `/${ARCHIVE_SEASON}` },
+    primary: { label: `${opener.season} calendar`, href: "/calendar" },
+    secondary: { label: `${ARCHIVE_SEASON} season`, href: `/${ARCHIVE_SEASON}` },
   };
 }
 
 function seasonCopy(nextRace: Circuit | null, leader?: HeroStanding, runnerUp?: HeroStanding): HeroCopy {
   const eyebrow = nextRace
-    ? `NEXT · ${rd(nextRace)} · ${nextRace.fullName.toUpperCase()}`
-    : `${CURRENT_SEASON} SEASON · TELEMETRY & ANALYSIS`;
+    ? `Next is ${roundOf(nextRace)}`
+    : `The ${CURRENT_SEASON} season`;
   const nextUp = nextRace
     ? ` Next up: the ${nextRace.fullName} at ${nextRace.city}, ${longDate(nextRace.raceDate)}.`
     : "";
   const secondary: HeroLink = nextRace
-    ? { label: "NEXT RACE →", href: `/races/${nextRace.slug}` }
-    : { label: "EXPLORE RACES →", href: "/races" };
+    ? { label: "Next race", href: raceHref(nextRace) }
+    : { label: "Explore races", href: "/races" };
 
   const gap = leader && runnerUp && leader.points > runnerUp.points ? Math.round(leader.points - runnerUp.points) : null;
   if (leader && runnerUp && gap !== null) {
@@ -405,13 +413,13 @@ export function heroCopy(input: HeroCopyInput): HeroCopy {
 function awaitingCopy(circuit: Circuit, session: "Qualifying" | "Race"): HeroCopy {
   return {
     phase: "awaiting-results",
-    eyebrow: `AWAITING RESULTS · ${rd(circuit)} · ${circuit.fullName.toUpperCase()}`,
+    eyebrow: `Awaiting results from ${roundOf(circuit)}`,
     line1: session.toUpperCase(),
     line2: "RESULTS DUE.",
     srSuffix: ` · ${circuit.fullName}`,
     clock: null,
     description: `The scheduled ${session.toLowerCase()} window at ${circuit.city} has ended. Results are not available here yet; session delays and publication times can vary. Check the race centre or timing for updates.`,
-    primary: { label: "RACE CENTRE", href: `/races/${circuit.slug}` },
-    secondary: { label: "CHECK TIMING →", href: "/live" },
+    primary: { label: "Race centre", href: raceHref(circuit) },
+    secondary: { label: "Check timing", href: "/live" },
   };
 }

@@ -1,0 +1,47 @@
+/* A timing tower: position, name, how far back, points. The leader gets the white plate. */
+.tower { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.tower th { padding: 8px 14px 8px 0; font-weight: 400; font-size: 14px; text-align: right; color: var(--color-text-muted); }
+.tower .pos { width: 44px; padding-right: 0; text-align: center; }
+.tower .player { width: auto; padding-left: 4px; text-align: left; }
+.tower .gap { width: 66px; font-size: 14px; }
+.tower .points { width: 58px; }
+.tower .extra { display: none; width: 76px; }
+
+.row td { height: 52px; padding-right: 10px; background: #1c1c22; text-align: right; color: var(--color-text-secondary); }
+.row .pos { background: #26262e; font-family: var(--font-antonio); font-weight: 700; font-size: 22px; color: var(--color-text-primary); }
+.row .points { font-family: var(--font-antonio); font-weight: 700; font-size: 24px; color: var(--color-text-primary); }
+.name { display: flex; align-items: center; gap: 10px; }
+.name b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: 17px; color: var(--color-text-primary); }
+.name em { flex: none; padding: 1px 8px; background: var(--color-signal-red); font-style: normal; font-weight: 600; font-size: 13px; color: #08080a; }
+.name small { flex: none; font-size: 13px; color: var(--color-signal-amber); }
+.bar { display: block; height: 3px; margin-top: 5px; background: #84848f; transform-origin: left; transform: scaleX(var(--share)); }
+
+.row[data-leader="true"] td { height: 84px; background: #f4f4f5; color: #3f3f46; }
+.row[data-leader="true"] .pos { background: var(--color-signal-red); font-size: 32px; color: #08080a; }
+.row[data-leader="true"] .points { font-size: 32px; color: #08080a; }
+.row[data-leader="true"] .name b { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; color: #08080a; }
+.row[data-leader="true"] .name small { color: #7c4a03; }
+.row[data-leader="true"] .bar { background: var(--color-signal-red); }
+
+.row[data-me="true"] td { background: #3a1512; color: #e4e4e7; }
+.row[data-me="true"] .pos { background: var(--color-signal-red); color: #08080a; }
+.row[data-me="true"][data-leader="true"] td:not(.pos) { background: #f4f4f5; color: #3f3f46; }
+.row[data-me="true"][data-leader="true"] .points { color: #08080a; }
+/* One cell on purpose: a colspan would count the columns hidden on phones. */
+.pinned td { padding-top: 10px; font-size: 14px; white-space: nowrap; color: var(--color-text-muted); }
+
+@media (min-width: 640px) {
+  .tower .extra { display: table-cell; }
+  .tower .pos { width: 60px; }
+  .tower .gap { width: 84px; font-size: 16px; }
+  .tower .points { width: 80px; }
+  .row td { padding-right: 14px; }
+  .row[data-leader="true"] :is(.pos, .points) { font-size: 42px; }
+}
+
+/* No scores yet: the tower with nobody in it. */
+.empty { display: grid; gap: 2px; }
+.empty > div { display: grid; grid-template-columns: 60px 1fr; min-height: 52px; background: linear-gradient(90deg, #1c1c22, #0c0c0e); }
+.empty > div:first-child { min-height: 84px; }
+.empty b { display: grid; place-items: center; background: #26262e; font-family: var(--font-antonio); font-size: 22px; color: #84848f; }
+.empty > div:first-child b { background: var(--color-signal-red); font-size: 42px; color: #08080a; }

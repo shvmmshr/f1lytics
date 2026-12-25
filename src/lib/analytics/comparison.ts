@@ -89,7 +89,7 @@ export function buildComparisonStats(
       if (!driverStats[code]) continue;
       const pos = Number.parseInt(result.position, 10);
       const pts = Number.parseFloat(result.points) || 0;
-      const isFinished = isRaceFinisher(result.status);
+      const isFinished = isRaceFinisher(result);
 
       driverStats[code].races++;
       if (!Number.isNaN(pos)) {
