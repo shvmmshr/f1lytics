@@ -60,7 +60,7 @@ export async function loadSocialPicture(id: string): Promise<string | undefined>
 const assets = Promise.all([
   readFile(join(process.cwd(), "src/app/_fonts/Antonio-Bold.ttf")),
   readFile(join(process.cwd(), "src/app/_fonts/Antonio-SemiBold.ttf")),
-  readFile(join(process.cwd(), "public/brand/f1lytics-wordmark-dark.png")),
+  readFile(join(process.cwd(), "public/brand/f1lytics-wordmark.png")),
 ]).then(([bold, semibold, wordmark]) => ({
   bold, semibold, wordmark: toDataUri(wordmark),
 }));

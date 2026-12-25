@@ -2,11 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 
 /*
- * F1LYTICS wordmark (public/brand/f1lytics-wordmark-dark.png) — the italic
- * white/red lettering from the brand lockup, extracted with real alpha so it
- * sits directly on the carbon background. Source ratio ≈ 10.2 : 1.
+ * The F1lytics wordmark: heavy italic lettering with the "1" knocked out of a
+ * red slanted box. scripts/build-brand.mjs cuts it, the app icons and the
+ * favicon from the artwork in design/brand/source; it prints the size to use here.
  */
-const WORDMARK_RATIO = 640 / 63;
+const WORDMARK_RATIO = 1040 / 127;
 
 export function Logo({
   size = "md",
@@ -17,12 +17,12 @@ export function Logo({
   /** Set null to render a non-link (e.g. inside another link). */
   href?: string | null;
 }) {
-  const height = size === "lg" ? 28 : 20;
+  const height = size === "lg" ? 30 : 24;
   const width = Math.round(height * WORDMARK_RATIO);
 
   const mark = (
     <Image
-      src="/brand/f1lytics-wordmark-dark.png"
+      src="/brand/f1lytics-wordmark.png"
       alt="F1lytics"
       width={width}
       height={height}
