@@ -11,10 +11,10 @@ export default function SeasonLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col" style={{ background: F1.ink }}>
-      <ScrollProgress />
       <DataRefresh />
       <a href="#main-content" className="skip-link">Skip to content</a>
       <Navbar />
+      <ScrollProgress />
       {/* Content sits in a centered, bordered frame so wide monitors don't get
           edge-to-edge sprawl; the darker page background fills the margins. */}
       <main id="main-content" tabIndex={-1} className="w-full flex-1">

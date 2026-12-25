@@ -43,12 +43,13 @@ export function ScrollProgress() {
   }, []);
 
   return (
+    // Sticky, not fixed: the season bar above the nav scrolls away, so the nav's
+    // bottom edge is 108px down at the top of a page and 64px once it sticks.
+    // A zero-height sticky row follows that edge without taking any space.
+    <div aria-hidden className="pointer-events-none sticky top-16 z-[51] h-0">
     <div
       ref={barRef}
-      // top-16 = just under the 64px sticky navbar. At top-0 the growing red
-      // line overlays the nav's own red accents (active-tab bar, logo stripe)
-      // and reads as the header itself shifting while you scroll.
-      className="scroll-progress-bar fixed top-16 left-0 right-0 h-0.5 bg-status-red z-[51]"
+      className="scroll-progress-bar absolute inset-x-0 top-0 h-0.5 bg-status-red"
       // Deterministic on server AND first client render (no support-dependent
       // branch — that differs between server and browser and breaks hydration).
       // The mount effect clears the transform when CSS scroll-timeline drives it.
@@ -57,5 +58,6 @@ export function ScrollProgress() {
         transform: "scaleX(0)",
       }}
     />
+    </div>
   );
 }

@@ -340,6 +340,8 @@
 
 @supports (animation-timeline: scroll()) {
   .scroll-progress-bar {
+    /* A page too short to scroll has no timeline, so the animation does not apply: stay empty then. */
+    transform: scaleX(0);
     animation: scroll-progress-fill linear;
     animation-timeline: scroll();
     animation-range: 0% 100%;
