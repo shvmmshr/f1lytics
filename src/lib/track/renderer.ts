@@ -39,6 +39,11 @@ const DRAW_IN_SECONDS = 1.7;
 const MAX_PIXELS = 3_200_000;
 
 const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
+/** Share of the outline drawn. It still has speed when it closes: an ease that stops at the join reads as a stall. */
+function drawnShare(t: number): number {
+  const clamped = Math.min(1, Math.max(0, t));
+  return 0.4 * clamped + 0.6 * (1 - (1 - clamped) ** 3);
+}
 
 /** Track units to the canvas: x' = ax + cy + e, y' = bx + dy + f. */
 interface Plane { a: number; b: number; c: number; d: number; e: number; f: number }
@@ -47,14 +52,24 @@ interface Plane { a: number; b: number; c: number; d: number; e: number; f: numb
 function trace(shape: Shape, plane: Plane, share: number): Path2D {
   const { a, b, c, d, e, f } = plane;
   const outline = new Path2D();
-  const last = Math.max(2, Math.ceil((shape.length / 2) * share)) * 2;
-  for (let i = 0; i < last; i += 2) {
+  const points = shape.length / 2;
+  // The loop has as many segments as points; the last one runs back to the start.
+  const reach = Math.min(1, Math.max(0, share)) * points;
+  const whole = Math.min(points - 1, Math.floor(reach));
+  for (let i = 0; i <= whole * 2; i += 2) {
     const x = a * shape[i] + c * shape[i + 1] + e;
     const y = b * shape[i] + d * shape[i + 1] + f;
     if (i === 0) outline.moveTo(x, y);
     else outline.lineTo(x, y);
   }
-  if (share >= 1) outline.closePath();
+  if (share >= 1) { outline.closePath(); return outline; }
+  // The tip sits part-way along the next segment, so it moves every frame instead of hopping point to point.
+  const part = reach - whole;
+  const from = whole * 2;
+  const to = ((whole + 1) % points) * 2;
+  const tipX = shape[from] + (shape[to] - shape[from]) * part;
+  const tipY = shape[from + 1] + (shape[to + 1] - shape[from + 1]) * part;
+  outline.lineTo(a * tipX + c * tipY + e, b * tipX + d * tipY + f);
   return outline;
 }
 
@@ -180,8 +195,10 @@ export function createTrackRenderer(canvas: HTMLCanvasElement, options: TrackRen
     plane.f = f;
     const heading = headingAt(shape, plane);
 
-    const drawn = launchAt > 0 ? easeOut(seconds / DRAW_IN_SECONDS) : 1;
-    if (drawn >= 1 && shapeAtRest) {
+    const drawn = launchAt > 0 ? drawnShare(seconds / DRAW_IN_SECONDS) : 1;
+    // Painted as soon as the shape holds still, while the outline is still drawing in,
+    // so the frame that closes the circuit has no canvas to allocate.
+    if (shapeAtRest) {
       if (pictureStale) {
         // The circuit level and untilted by the pointer, at the canvas's own resolution.
         picture ??= document.createElement("canvas");
@@ -194,6 +211,8 @@ export function createTrackRenderer(canvas: HTMLCanvasElement, options: TrackRen
         if (paint) paintTrack(paint, shape, level, 1, line, depth);
         pictureStale = false;
       }
+    }
+    if (drawn >= 1 && shapeAtRest) {
       if (picture) {
         // From the level picture to this frame's sway and tilt, about the circuit's centre.
         const turnB = sin * tilt;
