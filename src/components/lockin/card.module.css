@@ -1,32 +1,38 @@
 /* A player's card: their three drivers on the steps, the verdict stamped on, the score as the headline. */
-.card { overflow: hidden; background: radial-gradient(90% 60% at 50% 62%, #2b2b34, #0f0f12 74%); }
-.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: clamp(18px, 3vw, 36px) clamp(16px, 3vw, 36px) 0; }
+.card { position: relative; overflow: hidden; border: 1px solid var(--color-line); background: var(--color-bg-primary); }
+.strip { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 40px; padding: 8px 14px; border-bottom: 1px solid var(--color-line); background: var(--color-bg-secondary); font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-muted); }
+.strip b { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.24em; color: var(--color-signal-red); }
+.head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: clamp(16px, 2.6vw, 30px) clamp(14px, 3vw, 32px) 0; }
 .head > div:first-child { min-width: 0; }
-.owner { font-weight: 600; font-size: clamp(15px, 1.6vw, 18px); color: var(--color-text-secondary); overflow-wrap: anywhere; }
-.race { margin-top: 6px; font-family: var(--font-antonio); font-weight: 700; font-size: clamp(30px, 4.4vw, 58px); line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
-.total { flex: none; text-align: right; font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }
-.total strong { display: block; font-family: var(--font-antonio); font-size: clamp(76px, 11vw, 148px); line-height: 0.86; letter-spacing: -0.05em; color: var(--color-text-primary); }
+.owner { font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.6; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.race { margin-top: 6px; font-family: var(--font-antonio); font-weight: 700; font-size: clamp(30px, 4.4vw, 58px); line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+.total { flex: none; text-align: right; font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); }
+.total strong { display: block; font-family: var(--font-antonio); font-size: clamp(76px, 11vw, 148px); line-height: 0.86; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
 
-.podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 3px; margin-top: 8px; padding: 0 clamp(8px, 3vw, 36px); }
+.podium { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 1px; margin-top: 8px; padding: 0 clamp(8px, 3vw, 32px); }
 .step { position: relative; min-width: 0; }
 .figure { position: relative; height: clamp(130px, 24vw, 270px); overflow: hidden; }
 .figure img { position: absolute; left: 50%; top: 0; width: min(100%, 190px); height: auto; transform: translateX(-50%); }
-.block { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px; background: #1c1c22; border-top: 6px solid var(--team); }
+.block { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border: 1px solid var(--color-line); border-top: 4px solid var(--team); background: var(--color-bg-tertiary); }
 .step[data-step="p1"] .block { min-height: 168px; }
 .step[data-step="p2"] .block { min-height: 144px; }
 .step[data-step="p3"] .block { min-height: 124px; }
-.block b { font-family: var(--font-antonio); font-size: clamp(30px, 4vw, 52px); line-height: 1; }
-.pick { overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: clamp(13px, 1.5vw, 18px); }
-.actual { overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.4; color: var(--color-text-secondary); }
-.verdict { position: absolute; right: 6px; top: -16px; z-index: 1; }
+.block b { font-family: var(--font-antonio); font-size: clamp(30px, 4vw, 52px); line-height: 1; letter-spacing: -0.02em; }
+.pick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-antonio); font-weight: 600; font-size: clamp(15px, 1.9vw, 24px); line-height: 1.15; letter-spacing: 0.01em; text-transform: uppercase; }
+.actual { overflow: hidden; text-overflow: ellipsis; font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
+.verdict { position: absolute; right: 2px; top: -16px; z-index: 1; }
 
-.calls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; padding-top: 2px; background: #08080a; }
-.call { display: grid; align-content: center; justify-items: start; gap: 3px; min-height: 92px; padding: 12px 16px; background: #1c1c22; border-left: 6px solid var(--team, #3f3f46); font-size: 14px; color: var(--color-text-secondary); }
-.call strong { font-family: var(--font-antonio); font-size: 24px; line-height: 1.15; color: var(--color-text-primary); }
-.foot { padding: 14px clamp(16px, 3vw, 36px); background: #141418; font-size: 15px; color: var(--color-text-secondary); }
+.calls { position: relative; display: flex; flex-wrap: wrap; gap: 1px; margin-top: 1px; border-top: 1px solid var(--color-line); background: var(--color-line); }
+.call { display: grid; align-content: center; justify-items: start; gap: 4px; flex: 1 1 150px; min-width: 0; min-height: 92px; padding: 12px 14px 12px 17px; background: var(--color-bg-secondary); box-shadow: inset 3px 0 var(--team, var(--color-line-hi)); }
+.call > span:first-child { font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.4; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-muted); }
+.call[data-slot="fastestLap"] > span:first-child { color: var(--color-signal-purple); }
+.call[data-slot="sprintWinner"] > span:first-child { color: var(--color-signal-amber); }
+.call strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-antonio); font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: 0.01em; text-transform: uppercase; color: var(--color-text-primary); }
+.foot { position: relative; padding: 12px 14px; border-top: 1px solid var(--color-line); background: var(--color-bg-secondary); font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.7; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); }
 .foot b { color: var(--color-text-primary); }
-.stamp { display: inline-flex; gap: 6px; padding: 3px 8px; transform: rotate(-3deg); font-weight: 700; font-size: 12px; line-height: 1.4; white-space: nowrap; }
-.stamp[data-kind="hit"] { background: #22c55e; color: #08080a; }
-.stamp[data-kind="close"] { background: var(--color-signal-amber); color: #08080a; }
-.stamp[data-kind="miss"] { background: #3f3f46; color: #f4f4f5; }
-@media (min-width: 640px) { .stamp { font-size: 14px; } .calls { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+/* The verdict: a boxed mono stamp, tilted so it reads as applied. */
+.stamp { display: inline-flex; gap: 5px; padding: 2px 5px; border: 1px solid transparent; transform: rotate(-3deg); font-family: var(--font-jetbrains-mono); font-weight: 700; font-size: 11px; line-height: 1.5; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+.stamp[data-kind="hit"] { background: var(--color-status-green); color: var(--color-bg-ink); }
+.stamp[data-kind="close"] { background: var(--color-signal-amber); color: var(--color-bg-ink); }
+.stamp[data-kind="miss"] { border-color: var(--color-line-hi); background: var(--color-bg-ink); color: var(--color-text-secondary); }
+@media (min-width: 640px) { .stamp { font-size: 12px; } }

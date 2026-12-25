@@ -11,6 +11,7 @@ import styles from "./game.module.css";
 const DAY_MS = 86_400_000;
 const DAYS_KEY = "lockin-daily-days-v1";
 const utcDay = () => new Date().toISOString().slice(0, 10);
+const OPTION_KEYS = ["A", "B", "C"] as const;
 const VERDICT = ["Tough day on the wall", "One right call", "Two out of three", "A perfect wall"] as const;
 
 /** Every puzzle is one time against another; drawing both makes the answer obvious. */
@@ -82,11 +83,17 @@ export function DailyGame({ challenge }: { challenge: DailyChallenge }) {
     <>
       {expired && <p className={styles.notice} role="status">There is a new set of calls. <button type="button" onClick={() => router.refresh()} className="min-h-11 underline underline-offset-4">Load today’s</button></p>}
       <section className={styles.call} aria-label="Today’s strategy calls">
-        <div>
+        <div className={styles.bar}>
+          <span className={styles.barState}>Pit Wall {challenge.number}</span>
+          <span aria-hidden>{done ? "Debrief" : <>Call <b>{index + 1}/{total}</b></>}</span>
           <div className={styles.progress} role="img" aria-label={`${choices.length} of ${total} answered`}>
             {challenge.calls.map((item, i) => <i key={item.id} data-state={i < choices.length ? (choices[i] === item.answer ? "right" : "wrong") : i === index ? "now" : "next"} />)}
           </div>
-          <h2 ref={heading} tabIndex={-1} className={styles.h2}>{done ? VERDICT[score] : call.title}</h2>
+        </div>
+        <div className={styles.callBody}>
+        <div>
+          <p className={styles.label}>{done ? "Result" : "Situation"}</p>
+          <h2 ref={heading} tabIndex={-1} className={`${styles.callTitle} mt-2`}>{done ? VERDICT[score] : call.title}</h2>
           {done ? (
             <>
               <p className={styles.score} aria-label={`${score} of ${total} correct`}>{score}/{total}</p>
@@ -94,7 +101,7 @@ export function DailyGame({ challenge }: { challenge: DailyChallenge }) {
             </>
           ) : (
             <>
-              <p className={styles.lede}>{call.radio}</p>
+              <p className={styles.radio}><span className={styles.label}>Team radio</span><span>{call.radio}</span></p>
               <dl className={styles.facts}>{call.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
             </>
           )}
@@ -102,26 +109,28 @@ export function DailyGame({ challenge }: { challenge: DailyChallenge }) {
         {done ? (
           <div>
             <ShareActions url="https://f1lytics.com/lockin/daily" text={`Pit Wall ${challenge.number}: ${score} out of ${total}. Can you beat it?`} />
-            <div className="mt-8 grid gap-7">{challenge.calls.map((item) => <div key={item.id}><h3 className="font-semibold">{item.title}</h3><p className={`${styles.small} mt-1`}>{item.explanation}</p></div>)}</div>
-            <Link href="/lockin" className={`${styles.primary} mt-8`}>Call the next race</Link>
+            <div className={styles.debrief}>{challenge.calls.map((item) => <div key={item.id}><h3>{item.title}</h3><p className={`${styles.small} mt-1`}>{item.explanation}</p></div>)}</div>
+            <Link href="/lockin" className={`${styles.primary} mt-6`}>Call the next race</Link>
           </div>
         ) : (
           <div>
+            <p className={styles.label}>Your call</p>
             <div className={styles.options}>
               {call.options.map((option, i) => (
-                <button key={`${call.id}-${option}`} type="button" onClick={() => answer(i)} disabled={!ready || revealed || expired} className={styles.option} data-result={revealed ? (i === call.answer ? "right" : i === choices[index] ? "wrong" : undefined) : undefined}>{option}</button>
+                <button key={`${call.id}-${option}`} type="button" onClick={() => answer(i)} disabled={!ready || revealed || expired} className={styles.option} data-result={revealed ? (i === call.answer ? "right" : i === choices[index] ? "wrong" : undefined) : undefined}><i aria-hidden>{OPTION_KEYS[i]}</i><span>{option}</span></button>
               ))}
             </div>
             {revealed && (
-              <div className="mt-6" role="status">
-                <p className="text-lg font-semibold">{choices[index] === call.answer ? "Right call." : `Not this time. The answer is “${call.options[call.answer]}”.`}</p>
+              <div className={styles.verdict} role="status">
+                <p>{choices[index] === call.answer ? "Right call." : `Not this time. The answer is “${call.options[call.answer]}”.`}</p>
                 <TimeRace race={call.race} />
-                <p className={`${styles.small} mt-5`}>{call.explanation}</p>
-                <button type="button" onClick={advance} className={`${styles.primary} mt-6`}>{choices.length === total ? "See my score" : "Next call"}</button>
+                <p className={`${styles.small} mt-4`}>{call.explanation}</p>
+                <button type="button" onClick={advance} className={`${styles.primary} mt-5`}>{choices.length === total ? "See my score" : "Next call"}</button>
               </div>
             )}
           </div>
         )}
+        </div>
       </section>
     </>
   );

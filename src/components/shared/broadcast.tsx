@@ -265,7 +265,10 @@ export function SectionHeader({
   label,
   accent = F1.red,
   right,
+  id,
 }: {
+  /** Lets a section point at this heading with aria-labelledby. */
+  id?: string;
   index?: string;
   label: string;
   accent?: string;
@@ -291,6 +294,7 @@ export function SectionHeader({
       )}
       {/* h2, not h3 — these are the top-level sections under each page's h1 */}
       <h2
+        id={id}
         className="font-display min-w-0 flex-1 m-0 break-words uppercase"
         style={{
           fontWeight: 500,

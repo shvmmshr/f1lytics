@@ -1,19 +1,30 @@
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 1px; overflow: hidden; }
-.card { position: relative; display: flex; flex-direction: column; min-height: 236px; padding: 20px var(--page-gutter) 18px 24px; box-shadow: 0 0 0 1px var(--color-line); transition: background 180ms; }
+/* A timing board of rounds: every card casts its own hairline, so a short last row leaves no grey slab. */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 1px; overflow: hidden; }
+.card { position: relative; display: flex; flex-direction: column; min-height: 224px; padding: 16px var(--page-gutter) 16px 20px; background: var(--color-bg-primary); box-shadow: 0 0 0 1px var(--color-line); transition: background 180ms; }
 .card:hover { background: var(--color-bg-secondary); }
-.card svg { position: absolute; right: 16px; bottom: 16px; width: 132px; height: 132px; }
-.when { font-size: 15px; color: var(--color-text-secondary); }
-.name { max-width: 15ch; margin-top: 8px; font-family: var(--font-antonio); font-weight: 700; font-size: 32px; line-height: 1.06; letter-spacing: -0.02em; }
-.sprint { margin-top: 8px; font-size: 14px; color: var(--color-signal-amber); }
-.result { position: relative; margin-top: auto; padding-right: 140px; padding-top: 20px; font-size: 14px; line-height: 1.4; color: var(--color-text-muted); }
+.card svg { position: absolute; right: 16px; bottom: 16px; width: 124px; height: 124px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.label, .round, .date, .chip, .team { font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-muted); }
+.round { font-weight: 700; letter-spacing: 0.2em; color: var(--color-text-secondary); }
+.date { white-space: nowrap; }
+.name { max-width: 15ch; margin-top: 10px; font-family: var(--font-antonio); font-weight: 700; font-size: 30px; line-height: 1.04; letter-spacing: -0.01em; text-transform: uppercase; }
+.card:hover .name { color: var(--color-signal-red); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 22px; }
+.chip { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid currentColor; font-size: 10px; letter-spacing: 0.18em; white-space: nowrap; }
+.sprint { color: var(--color-signal-amber); }
+.upNext { border-color: var(--color-signal-red); background: var(--color-signal-red); color: #08080a; font-weight: 700; }
+.result { position: relative; display: block; margin-top: auto; padding-right: 132px; padding-top: 18px; }
 .winner { display: block; padding-left: 10px; border-left: 3px solid var(--team); }
-.winner b { display: block; font-size: 18px; font-weight: 600; color: var(--color-text-primary); }
-.next { background: var(--color-bg-secondary); box-shadow: inset 0 4px var(--color-signal-red), 0 0 0 1px var(--color-line); }
+.winner b { display: block; font-family: var(--font-antonio); font-weight: 600; font-size: 22px; line-height: 1.15; letter-spacing: 0.01em; text-transform: uppercase; color: var(--color-text-primary); }
+.team { display: block; font-size: 10px; letter-spacing: 0.14em; }
+.next { background: var(--color-bg-secondary); box-shadow: inset 0 3px var(--color-signal-red), 0 0 0 1px var(--color-line); }
+.next .round { color: var(--color-signal-red); }
+.off .round { color: var(--color-signal-red); }
 .off .name { color: var(--color-text-muted); text-decoration: line-through; text-decoration-thickness: 2px; }
 .off svg { opacity: 0.4; }
 @media (max-width: 479px) {
-  .card { min-height: 176px; }
-  .card svg { width: 104px; height: 104px; }
-  .name { font-size: 28px; }
-  .result { padding-right: 108px; }
+  .card { min-height: 184px; }
+  .card svg { width: 100px; height: 100px; }
+  .name { font-size: 27px; }
+  .result { padding-right: 106px; }
 }

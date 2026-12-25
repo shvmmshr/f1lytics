@@ -24,9 +24,11 @@ export function FormStrip({ rounds }: { rounds: readonly DriverRound[] }) {
           <div key={round} className={styles.round} data-tone={finishTone(finish)} title={`${raceName}: ${finish.label}`}>
             <span className={styles.place}>{finish.short}</span>
             <span className={styles.bar} style={{ height: finish.position === null ? 0 : `${((field + 1 - finish.position) / field) * 78}%` }} />
-            <span className={styles.roundNumber}>{round}</span>
           </div>
         ))}
+      </div>
+      <div className={styles.roundNumbers}>
+        {rounds.map(({ round }) => <span key={round} className={styles.roundNumber}>{round}</span>)}
       </div>
       <div className={styles.key}>
         <span><i style={{ background: "#ffffff" }} />Win</span>

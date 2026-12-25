@@ -388,23 +388,28 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 clamp(9px, 0.85vw, 16px);
-  font-size: 14px;
+  padding: 0 clamp(8px, 0.72vw, 15px);
+  border-left: 1px solid var(--color-line);
+  font-family: var(--font-jetbrains-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
   white-space: nowrap;
   color: var(--color-text-secondary);
-  transition: color 160ms;
+  transition: color 160ms, background 160ms;
 }
+li:last-child > .nav-link { border-right: 1px solid var(--color-line); }
 .nav-link::after {
   content: "";
   position: absolute;
-  inset: auto clamp(9px, 0.85vw, 16px) 0;
-  height: 3px;
+  inset: 0 0 auto;
+  height: 2px;
   background: var(--color-signal-red);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
-.nav-link:hover, .nav-link[aria-current="page"] { color: var(--color-text-primary); }
+.nav-link:hover, .nav-link[aria-current="page"] { color: var(--color-text-primary); background: var(--color-bg-secondary); }
 .nav-link:hover::after, .nav-link[aria-current="page"]::after { transform: scaleX(1); }
 .nav-link[data-live] { background: var(--color-signal-red); color: var(--color-bg-ink); font-weight: 700; }
 

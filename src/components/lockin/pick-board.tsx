@@ -12,6 +12,7 @@ import { assignDriver, decodeDraft, describeChoice, draftFromPicks, emptyDraft, 
 import { createDraftStorage } from "@/lib/lockin/draft-storage";
 import type { RoundSummary } from "@/lib/lockin/rounds";
 import { maxPoints, POINTS, type Picks } from "@/lib/lockin/scoring";
+import { Grid } from "@/components/shared/broadcast";
 import { ShareActions } from "./share-actions";
 import styles from "./game.module.css";
 
@@ -31,6 +32,9 @@ type Status = { kind: "idle" | "saving" | "saved" } | { kind: "error"; message: 
 
 const PODIUM_ORDER = ["p2", "p1", "p3"] as const;
 const STEP_NUMBER = { p1: 1, p2: 2, p3: 3 } as const;
+/** The timing-screen code of each slot. */
+const SLOT_CODE: Record<SlotKey, string> = { p1: "P1", p2: "P2", p3: "P3", pole: "Pole", fastestLap: "FL", sprintWinner: "Sprint" };
+const BOARD_STATE = { open: "Open for calls", practice: "Practice card, not entered", saved: "Locked in", closed: "Calls closed" } as const;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
@@ -52,7 +56,7 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
   const [shareId, setShareId] = useState(initialShareId);
   const [choice, setChoice] = useState("");
   const [status, setStatus] = useState<Status>({ kind: initialPicks ? "saved" : "idle" });
-  const countdown = useRef<HTMLSpanElement>(null);
+  const countdown = useRef<HTMLElement>(null);
   const margin = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
   const lineupChanged = initialPicks !== null && PICK_SLOTS.some(({ key }) => { const id = initialPicks[key]; return id !== null && !eligible.has(id); });
@@ -118,18 +122,26 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
   const slotButton = (key: SlotKey) => {
     const slot = PICK_SLOTS.find((candidate) => candidate.key === key) ?? PICK_SLOTS[0];
     const driver = byId.get(draft[key] ?? "");
-    // The name starts with the words on the button, so voice control can use them.
+    // The name starts with the words on the button, in the order shown, so voice control can use them.
     const chosen = driver?.lastName ?? "Choose";
-    const name = key === "p1" || key === "p2" || key === "p3" ? `${STEP_NUMBER[key]} ${chosen}. ${slot.label}` : `${slot.label} ${chosen}`;
+    const name = key === "p1" || key === "p2" || key === "p3" ? `P${STEP_NUMBER[key]} ${chosen}, ${slot.points} pts. ${slot.label}` : `${slot.label} ${chosen}, ${slot.points} pts`;
     return { slot, driver, props: {
       type: "button" as const,
       onClick: () => setActive(key),
       disabled: busy,
       "aria-current": active === key,
-      "aria-label": `${name}. ${slot.hint}, ${slot.points} points`,
+      "aria-label": `${name}. ${slot.hint}`,
       style: { "--team": driver?.color ?? "#3f3f46" } as React.CSSProperties,
     } };
   };
+
+  /** Where each driver already sits on the card, shown in the chooser. */
+  const calledAs = new Map<string, string[]>();
+  for (const { key } of slots) {
+    const id = draft[key];
+    if (id) calledAs.set(id, [...(calledAs.get(id) ?? []), SLOT_CODE[key]]);
+  }
+  const tone = locked ? "closed" : practice ? "practice" : status.kind === "saved" ? "saved" : "open";
 
   const help = status.kind === "error" ? status.message
     : locked ? "Calls are closed. Only cards saved before the deadline count."
@@ -143,36 +155,45 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
 
   return (
     <div id="pick-board" className={styles.board} data-locked={status.kind === "saved"}>
+      <div className={styles.bar}>
+        <span className={styles.barState} data-tone={tone}>{BOARD_STATE[tone]}</span>
+        <span aria-hidden>Card <b>{filled}/{slots.length}</b></span>
+        <span>Deadline <b ref={countdown}>--</b></span>
+      </div>
       <section className={styles.stage} aria-label="Your calls">
+        <Grid opacity={0.35} />
         <div className={styles.podium}>
           {PODIUM_ORDER.map((key) => {
-            const { driver, props } = slotButton(key);
+            const { slot, driver, props } = slotButton(key);
             return (
               <button key={key} {...props} className={styles.step} data-step={key}>
                 <span className={styles.figure}>
                   {driver && <Image key={driver.id} src={driver.image} alt="" width={300} height={862} sizes="(min-width: 1024px) 220px, 32vw" />}
                 </span>
                 <span className={styles.block}>
-                  <b>{STEP_NUMBER[key]}</b>
-                  <span>{driver?.lastName ?? "Choose"}</span>
+                  <b>{SLOT_CODE[key]}</b>
+                  <span className={styles.slotName} data-empty={!driver}>{driver?.lastName ?? "Choose"}</span>
+                  <em className={styles.chip}>{slot.points} pts</em>
                 </span>
               </button>
             );
           })}
         </div>
         <div className={styles.extras}>
-          {slots.filter(({ key }) => !(key in STEP_NUMBER)).map(({ key, label }) => {
+          {slots.filter(({ key }) => !(key in STEP_NUMBER)).map(({ key, label, points }) => {
             const { driver, props } = slotButton(key);
             return (
-              <button key={key} {...props} className={styles.extra}>
-                <span>{label}</span>
-                <strong key={driver?.id}>{driver?.lastName ?? "Choose"}</strong>
+              <button key={key} {...props} className={styles.extra} data-slot={key}>
+                <span className={styles.slotLabel}>{label}</span>
+                <strong key={driver?.id} data-empty={!driver}>{driver?.lastName ?? "Choose"}</strong>
+                <em className={styles.chip}>{points} pts</em>
               </button>
             );
           })}
           <label className={styles.margin} data-invalid={marginInvalid}>
-            <span>Winning margin</span>
-            <span className="flex items-baseline gap-2">
+            <span className={styles.slotLabel}><span className="sr-only">Winning </span>Margin</span>
+            <em className={styles.chip} aria-hidden>Tie break</em>
+            <span className={styles.marginField}>
               <input ref={margin} type="text" inputMode="decimal" autoComplete="off" maxLength={7} placeholder="0.000" disabled={busy} value={draft.marginSeconds} onChange={(event) => { setDraft({ ...draft, marginSeconds: event.target.value }); setChoice(""); setStatus({ kind: "idle" }); }} aria-invalid={marginInvalid} aria-describedby="margin-format" />
               sec
             </span>
@@ -186,31 +207,38 @@ function PickBoardSession({ round, drivers, initialPicks, initialShareId = null,
           <h2 id="slot-heading">{activeSlot.label}</h2>
           <p>{activeSlot.hint}. {activeSlot.points} points.</p>
         </div>
-        {lineupChanged && <p className={styles.notice} role="status">The entry list changed, so some of your calls were cleared. Your saved card stays as it was until you lock in again.</p>}
-        <div className={styles.drivers} role="group" aria-labelledby="slot-heading">
-          {drivers.map((driver) => (
-            <button key={driver.id} type="button" className={styles.driver} style={{ "--team": driver.color } as React.CSSProperties} disabled={busy} aria-pressed={draft[active] === driver.id} aria-label={`${driver.number} ${driver.lastName}, ${driver.teamName}`} onClick={() => choose(driver.id)}>
-              <small>{driver.number}</small>{driver.lastName}
-            </button>
-          ))}
-        </div>
-        <div className={styles.finish}>
-          <span className={styles.lights} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <i key={i} data-on={status.kind !== "saved" && filled / slots.length >= (i + 1) / 5} />)}</span>
-          <button type="button" className={styles.primary} onClick={submit} disabled={!picks} aria-disabled={busy || status.kind === "saved"}>{action}</button>
-          <p className={styles.help}>{help}</p>
-          <p className="sr-only" role="status">{announcement}</p>
-        </div>
-        <p className={styles.small}>
-          Calls close in <span ref={countdown} className="tabular-nums text-text-primary">--</span>, when {round.isSprint ? "sprint qualifying" : "qualifying"} starts. {maxPoints(round.isSprint)} points available, including {POINTS.podiumPerfect} for a perfect podium. The margin only breaks ties.{" "}
-          <a href={`/api/lockin/calendar?round=${round.raceDate}`} className="underline underline-offset-4 hover:text-text-primary">Add the deadline to your calendar</a>
-        </p>
-        {status.kind === "saved" && (
-          <div className={styles.receipt}>
-            {shareId && !practice
-              ? <ShareActions url={`https://f1lytics.com/lockin/c/${shareId}`} text={`My ${round.fullName} calls are in.`} />
-              : <p>Next, try three strategy calls on <Link href="/lockin/daily">today’s Pit Wall</Link>.</p>}
+        <div className={styles.pickerBody}>
+          {lineupChanged && <p className={styles.notice} role="status">The entry list changed, so some of your calls were cleared. Your saved card stays as it was until you lock in again.</p>}
+          <div className={styles.drivers} role="group" aria-labelledby="slot-heading">
+            {drivers.map((driver) => {
+              const called = calledAs.get(driver.id);
+              return (
+                <button key={driver.id} type="button" className={styles.driver} style={{ "--team": driver.color } as React.CSSProperties} disabled={busy} aria-pressed={draft[active] === driver.id} aria-label={`${driver.number} ${driver.lastName}, ${driver.teamName}`} onClick={() => choose(driver.id)}>
+                  <small>{driver.number}</small>
+                  <span className={styles.driverName}>{driver.lastName}</span>
+                  <span className={styles.driverMeta} data-called={called !== undefined}>{called ? called.join(" · ") : driver.teamName}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+          <div className={styles.finish}>
+            <span className={styles.lights} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <i key={i} data-on={status.kind !== "saved" && filled / slots.length >= (i + 1) / 5} />)}</span>
+            <button type="button" className={styles.primary} onClick={submit} disabled={!picks} aria-disabled={busy || status.kind === "saved"}>{action}</button>
+            <p className={styles.help}>{help}</p>
+            <p className="sr-only" role="status">{announcement}</p>
+          </div>
+          <p className={styles.small}>
+            Calls close when {round.isSprint ? "sprint qualifying" : "qualifying"} starts. {maxPoints(round.isSprint)} points available, including {POINTS.podiumPerfect} for a perfect podium. The margin only breaks ties.{" "}
+            <a href={`/api/lockin/calendar?round=${round.raceDate}`} className="underline underline-offset-4 hover:text-text-primary">Add the deadline to your calendar</a>
+          </p>
+          {status.kind === "saved" && (
+            <div className={styles.receipt}>
+              {shareId && !practice
+                ? <ShareActions url={`https://f1lytics.com/lockin/c/${shareId}`} text={`My ${round.fullName} calls are in.`} />
+                : <p>Next, try three strategy calls on <Link href="/lockin/daily">today’s Pit Wall</Link>.</p>}
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

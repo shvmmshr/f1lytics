@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import styles from "@/components/lockin/game.module.css";
+import { GameHeader } from "@/components/lockin/game-header";
 import { ComingSoon } from "@/components/lockin/coming-soon";
 import { LeaderboardTable } from "@/components/lockin/leaderboard-table";
 import { JoinLeagueButton } from "@/components/lockin/league-forms";
@@ -41,20 +42,20 @@ export default async function LeaguePage({ params }: Props) {
 
   return (
     <div className={styles.shell}>
-      <h1 className={`${styles.title} [overflow-wrap:anywhere]`}>{league.name}</h1>
-      <p className={styles.lede}>
+      <GameHeader label="League" meta={`${CURRENT_SEASON} season · ${standings.length} ${standings.length === 1 ? "player" : "players"} · ${scored ? "Scoring" : "Level on zero"}`} title={league.name}>
         {standings.length} {standings.length === 1 ? "player" : "players"}. {scored ? `${CURRENT_SEASON} season points, updated after every race.` : "Everyone is level until the first race is scored."}
-      </p>
-      <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1.35fr_1fr]">
+      </GameHeader>
+      <div className={`${styles.split} mt-7`}>
         <section aria-label="Standings" className="order-2 lg:order-1">
           <LeaderboardTable rows={standings} caption={`${league.name} standings`} highlightUserId={user?.id} showRounds emptyText="Nobody has joined yet." />
         </section>
         <section aria-labelledby="invite-heading" className={`${styles.panel} order-1 lg:order-2`}>
-          <h2 id="invite-heading" className={styles.h2}>{member ? "Bring a rival" : "Take them on"}</h2>
+          <p className={styles.panelHead}><span>{member ? "Invite" : "Private league"}</span><span>Free to join</span></p>
+          <h2 id="invite-heading" className={styles.panelTitle}>{member ? "Bring a rival" : "Take them on"}</h2>
           {member ? (
             <>
               <p className="mt-3 text-text-secondary">Send the link, or read out the code.</p>
-              <p className={`${styles.inviteCode} my-3`}>{league.code}</p>
+              <p className={styles.inviteCode}>{league.code}</p>
               <ShareActions url={inviteUrl} text={`Join my Lock In league "${league.name}" and call the F1 podium every weekend.`} />
             </>
           ) : (

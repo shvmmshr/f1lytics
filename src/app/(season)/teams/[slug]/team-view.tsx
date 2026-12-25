@@ -9,6 +9,7 @@ import { headToHead, mainTeammate, teamLineup, teamSeason } from "@/components/p
 import styles from "@/components/profile/profile.module.css";
 import { Facts, SeasonFigures, SeasonHistory, type SeasonResult } from "@/components/profile/season-figures";
 import { hasDarkInk, teamPaint } from "@/components/profile/team-paint";
+import { F1, Grid, Mono, SectionHeader } from "@/components/shared/broadcast";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/shared/breadcrumbs";
 import { JsonLd } from "@/components/shared/json-ld";
 import { ScrollableRegion } from "@/components/shared/scrollable-region";
@@ -25,6 +26,7 @@ import { teamCopy } from "@/lib/seo/page-copy";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { breadcrumbSchema, teamSchema } from "@/lib/seo/schema";
 
+const metaStyle = { fontSize: 11, color: F1.fg3, letterSpacing: "0.16em" } as const;
 
 export async function teamMetadata(slug: string, season: Season): Promise<Metadata> {
   const team = getTeamBySlug(slug, season);
@@ -124,6 +126,7 @@ export async function TeamView({ slug, season }: { slug: string; season: Season 
 
         <header className={styles.hero}>
           <div className={styles.scene}>
+            <Grid color="var(--ink)" size={48} opacity={0.07} />
             <div className={styles.pair} data-count={lineup.length}>
               {lineup.map((driver, index) => (
                 <Image key={driver.id} src={driver.image} alt={`${driver.firstName} ${driver.lastName}`} width={300} height={862} sizes="(max-width: 899px) 200px, 300px" priority={index === 0} />
@@ -132,7 +135,8 @@ export async function TeamView({ slug, season }: { slug: string; season: Season 
           </div>
           <div className={styles.heroCopy}>
             <Image src={team.logo} alt="" width={96} height={96} sizes="56px" className={styles.logo} data-dark={hasDarkInk(team.color)} />
-            <h1 className={`${styles.lastName} mt-3`}>{team.name}</h1>
+            <span className={`${styles.kicker} mt-4`}>{season} constructor · {team.engine}</span>
+            <h1 className={styles.lastName}>{team.name}</h1>
             <ul className={styles.seats}>
               {lineup.map((driver) => {
                 const result = driverStanding.get(driver.id);
@@ -140,8 +144,8 @@ export async function TeamView({ slug, season }: { slug: string; season: Season 
                   <li key={driver.id}>
                     <Link href={seasonPath(season, `/drivers/${driver.slug}`)} className={styles.seat}>
                       <span className={styles.seatNumber}>{driver.number}</span>
-                      <b>{driver.firstName} {driver.lastName}</b>
-                      {result && <span className={styles.seatPoints}>{result.position ? `P${result.position}, ` : ""}{result.points} pts</span>}
+                      <b><small>{driver.firstName} </small>{driver.lastName}</b>
+                      {result && <span className={styles.seatPoints}>{result.position ? `P${result.position} · ` : ""}{result.points} pts</span>}
                     </Link>
                   </li>
                 );
@@ -158,26 +162,27 @@ export async function TeamView({ slug, season }: { slug: string; season: Season 
           { label: "Podiums", value: rounds.length ? String(podiums) : "—" },
         ]} />
 
-        <div className={`${styles.section} ${styles.columns}`}>
-          <section aria-labelledby="results-heading">
-            <h2 id="results-heading" className={styles.heading}>The {shown} season, round by round</h2>
+        <div className={`${styles.section} ${styles.columns} ${history.length > 1 ? "" : styles.last}`}>
+          <section aria-label={`The ${shown} season, round by round`}>
+            <SectionHeader label={`The ${shown} season, round by round`} right={<Mono style={metaStyle}>{rounds.length} {rounds.length === 1 ? "RACE" : "RACES"}</Mono>} />
             {rounds.length > 0 ? (
               <>
-                <p className={styles.note}>Grand Prix points only. The championship total also counts sprints. <Link href="/compare" className="underline underline-offset-4">Compare full championship progression</Link></p>
-                <ScrollableRegion label={`${team.name} ${shown} race results`}>
+                <ScrollableRegion label={`${team.name} ${shown} race results`} className={styles.tableBox}>
                   <table className={styles.table}>
                     <thead>
                       <tr>
-                        <th scope="col">Race</th>
+                        <th scope="col"><abbr title="Round" className="no-underline">Rnd</abbr></th>
+                        <th scope="col" className={styles.raceCell}>Race</th>
                         {entrants.map((entrant) => <th key={entrant.id} scope="col"><abbr title={entrant.name} className="no-underline">{entrant.code}</abbr></th>)}
-                        <th scope="col">Points</th>
+                        <th scope="col"><abbr title="Points" className="no-underline">Pts</abbr></th>
                         <th scope="col">Total</th>
                       </tr>
                     </thead>
                     <tbody>
                       {rounds.map((round) => (
                         <tr key={round.round}>
-                          <td>{round.href ? <Link href={round.href} className={styles.race}>{round.raceName}</Link> : <span className={styles.race}>{round.raceName}</span>}</td>
+                          <td className={styles.roundCell}>{String(round.round).padStart(2, "0")}</td>
+                          <td className={styles.raceCell}>{round.href ? <Link href={round.href} className={`${styles.race} ${styles.raceName}`}>{round.raceName}</Link> : <span className={`${styles.race} ${styles.raceName}`}>{round.raceName}</span>}</td>
                           {entrants.map((entrant) => {
                             const finish = round.finishes.get(entrant.id);
                             return finish
@@ -186,40 +191,43 @@ export async function TeamView({ slug, season }: { slug: string; season: Season 
                           })}
                           <td>
                             {round.points || "—"}
-                            <span className="ml-auto block h-[3px]" style={{ width: `${(round.points / bestHaul) * 100}%`, background: "var(--team-text)" }} aria-hidden />
+                            <span className={styles.haul} style={{ width: `${(round.points / bestHaul) * 100}%` }} aria-hidden />
                           </td>
-                          <td className="font-semibold">{round.total}</td>
+                          <td className={styles.total}>{round.total}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </ScrollableRegion>
-                <p className={styles.note}>R means retired, W did not start, D disqualified.</p>
+                <p className={styles.note}>Grand Prix points only. The championship total also counts sprints. R means retired, W did not start, D disqualified. <Link href="/compare" className="underline underline-offset-4">Compare full championship progression</Link></p>
               </>
             ) : <p className={styles.note}>There are no {shown} race results to show for {team.name}.</p>}
           </section>
-          {first && second && (
-            <HeadToHead
-              sides={[{ driver: first, points: driverStanding.get(first.id)?.points ?? null }, { driver: second, points: driverStanding.get(second.id)?.points ?? null }]}
-              record={headToHead(races, team, first, second)}
-              teamName={team.name}
-              season={season}
-              shown={shown}
-            />
-          )}
+          <div className={styles.side}>
+            {first && second && (
+              <HeadToHead
+                sides={[{ driver: first, points: driverStanding.get(first.id)?.points ?? null }, { driver: second, points: driverStanding.get(second.id)?.points ?? null }]}
+                record={headToHead(races, team, first, second)}
+                teamName={team.name}
+                season={season}
+                shown={shown}
+              />
+            )}
+            <section aria-label="About the team">
+              <SectionHeader label="About the team" right={<Mono style={metaStyle}>{season}</Mono>} />
+              <div className={styles.box}>
+                <Facts facts={[["Full name", team.fullName], ["Team principal", team.principal], ["Engine", team.engine], ["Base", team.base]]} />
+              </div>
+            </section>
+          </div>
         </div>
 
         {history.length > 1 && (
-          <section className={styles.section} aria-labelledby="history-heading">
-            <h2 id="history-heading" className={styles.heading}>Championship finishes since {history[0].year}</h2>
+          <section className={`${styles.section} ${styles.last}`} aria-label={`Championship finishes since ${history[0].year}`}>
+            <SectionHeader label={`Championship finishes since ${history[0].year}`} right={<Mono style={metaStyle}>{history.length} SEASONS</Mono>} />
             <SeasonHistory results={history} />
           </section>
         )}
-
-        <section className={`${styles.section} ${styles.last}`} aria-labelledby="about-heading">
-          <h2 id="about-heading" className={styles.heading}>About the team</h2>
-          <Facts facts={[["Full name", team.fullName], ["Team principal", team.principal], ["Engine", team.engine], ["Base", team.base]]} />
-        </section>
       </div>
     </PageTransition>
   );

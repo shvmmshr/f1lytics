@@ -45,9 +45,11 @@ interface HeroProps {
   /** Outline of the next circuit as an SVG path, or null once the season has ended. */
   outline: string | null;
   cars: readonly TrackCar[];
+  /** Sizes of the current entry list, counted on the server so the catalogs stay out of this bundle. */
+  entry: { drivers: number; teams: number };
 }
 
-export function Hero({ driverStandings, constructorStandings, weekend, recentRace, lockInOpen, initialEvent, initialNow, standingsSeason, outline, cars }: HeroProps) {
+export function Hero({ driverStandings, constructorStandings, weekend, recentRace, lockInOpen, initialEvent, initialNow, standingsSeason, outline, cars, entry }: HeroProps) {
   const heroRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const event = useNextEvent(initialEvent);
@@ -100,6 +102,7 @@ export function Hero({ driverStandings, constructorStandings, weekend, recentRac
 
   const facts = nextRace ? getCircuitFacts(nextRace) : null;
   const round = nextRace ? getRoundNumber(nextRace) : undefined;
+  const scheduled = CIRCUIT_LIST.filter((c) => !c.cancelled);
 
   return (
     // With no circuit to draw nothing would start the lights, so they start by themselves.
@@ -116,7 +119,7 @@ export function Hero({ driverStandings, constructorStandings, weekend, recentRac
       <div className={`${styles.heroTop} ${outline === null ? styles.heroTopAlone : ""}`}>
         <div className="min-w-0">
           <div className={styles.eyebrow}>
-            <StartLights size={14} />
+            <StartLights size={12} />
             <p>{copy.eyebrow}</p>
           </div>
 
@@ -143,13 +146,38 @@ export function Hero({ driverStandings, constructorStandings, weekend, recentRac
 
           {nextRace && facts && (
             <p className={styles.stageCaption}>
-              On track: <Link href={`/circuits/${nextRace.slug}`}>{nextRace.name}</Link>, {nextRace.length.toFixed(3)} km, {nextRace.turns} corners, {facts.raceLaps} laps. Laps shown are an animation.
+              <b>On track</b>
+              <Link href={`/circuits/${nextRace.slug}`}>{nextRace.name}</Link>
+              <span>{nextRace.length.toFixed(3)} km</span>
+              <span>{nextRace.turns} corners</span>
+              <span>{facts.raceLaps} laps</span>
+              <i>Laps shown are an animation.</i>
             </p>
           )}
         </div>
 
         {/* Live session panel: renders nothing outside a session window */}
         <div className="min-w-0 self-end"><LiveNow /></div>
+      </div>
+
+      {/* The board: season counts in cells, then one segment per round (red is raced, white is next, amber marks a sprint weekend). */}
+      <div className={styles.board}>
+        <div className={styles.boardInner}>
+          <dl className={styles.stats}>
+            <div className={styles.stat}><dt>{round === undefined ? "Rounds" : "Round"}</dt><dd>{round === undefined ? ROUND_COUNT : <>{String(round).padStart(2, "0")}<small>/{ROUND_COUNT}</small></>}</dd></div>
+            <div className={styles.stat}><dt>Drivers</dt><dd>{entry.drivers}</dd></div>
+            <div className={styles.stat}><dt>Teams</dt><dd>{entry.teams}</dd></div>
+            <div className={styles.stat}><dt>Circuits</dt><dd>{scheduled.length}</dd></div>
+          </dl>
+          <Link href="/calendar" className={styles.progress} aria-label={`${CURRENT_SEASON} calendar, ${round === undefined ? "season finished" : `round ${round} of ${ROUND_COUNT} is next`}`}>
+            <span className={styles.progressBars} aria-hidden>
+              {scheduled.map((c) => (
+                <span key={c.id} data-state={!nextRace || c.round < nextRace.round ? "done" : c.round === nextRace.round ? "next" : undefined} data-sprint={c.isSprint || undefined} />
+              ))}
+            </span>
+            <span className="shrink-0">{round === undefined ? "Season finished" : `${ROUND_COUNT - round + 1} to race`}</span>
+          </Link>
+        </div>
       </div>
 
       {/* The desk under the start: whichever of these the weekend has produced. */}
@@ -162,15 +190,6 @@ export function Hero({ driverStandings, constructorStandings, weekend, recentRac
         </div>
       </div>
 
-      {/* One segment per round: red is raced, white is next, amber marks a sprint weekend. */}
-      <Link href="/calendar" className={styles.progress} aria-label={`${CURRENT_SEASON} calendar, ${round === undefined ? "season finished" : `round ${round} of ${ROUND_COUNT} is next`}`}>
-        <span className={styles.progressBars} aria-hidden>
-          {CIRCUIT_LIST.filter((c) => !c.cancelled).map((c) => (
-            <span key={c.id} data-state={!nextRace || c.round < nextRace.round ? "done" : c.round === nextRace.round ? "next" : undefined} data-sprint={c.isSprint || undefined} />
-          ))}
-        </span>
-        <span className="shrink-0">{round === undefined ? "Season finished" : `Round ${round} of ${ROUND_COUNT}`}</span>
-      </Link>
     </section>
   );
 }

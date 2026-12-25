@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { F1, Mono, SectionHeader } from "@/components/shared/broadcast";
 import type { Driver } from "@/lib/constants/drivers";
 import type { Season } from "@/lib/season";
 import { seasonPath } from "@/lib/season";
@@ -23,16 +24,16 @@ export function HeadToHead({ sides, record, teamName, season, shown }: HeadToHea
   ];
   if (a.points !== null && b.points !== null) rows.push({ label: "Season points", values: [a.points, b.points] });
   return (
-    <section aria-labelledby="duel-heading">
-      <h2 id="duel-heading" className={styles.heading}>Head to head</h2>
-      <p className={styles.note}>
-        {record.races === 0
-          ? `They did not start a Grand Prix together for ${teamName} in ${shown}.`
-          : `From the ${record.races === 1 ? "one Grand Prix" : `${record.races} Grands Prix`} both started for ${teamName} in ${shown}. Points cover the whole season, sprints included.`}
-      </p>
-      <div className={styles.duel}>
+    <section aria-label="Head to head">
+      <SectionHeader
+        label="Head to head"
+        right={<Mono style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.16em" }}>{record.races} {record.races === 1 ? "RACE" : "RACES"} · {shown}</Mono>}
+      />
+      <div className={styles.box}>
         <div className={styles.duelNames}>
-          {sides.map(({ driver }) => <Link key={driver.id} href={seasonPath(season, `/drivers/${driver.slug}`)} className={styles.link}>{driver.lastName}</Link>)}
+          <Link href={seasonPath(season, `/drivers/${a.driver.slug}`)} className={styles.link}>{a.driver.lastName}</Link>
+          <span aria-hidden>VS</span>
+          <Link href={seasonPath(season, `/drivers/${b.driver.slug}`)} className={styles.link}>{b.driver.lastName}</Link>
         </div>
         <ul>
           {rows.map(({ label, values: [left, right] }) => (
@@ -45,6 +46,11 @@ export function HeadToHead({ sides, record, teamName, season, shown }: HeadToHea
           ))}
         </ul>
       </div>
+      <p className={styles.note}>
+        {record.races === 0
+          ? `They did not start a Grand Prix together for ${teamName} in ${shown}.`
+          : `From the ${record.races === 1 ? "one Grand Prix" : `${record.races} Grands Prix`} both started for ${teamName} in ${shown}. Points cover the whole season, sprints included.`}
+      </p>
     </section>
   );
 }

@@ -4,6 +4,8 @@ import styles from "./tire-strategy.module.css";
 interface TireStrategyDriver {
   driverNumber: number;
   label: string;
+  /** Team paint for the bar at the left of the row. */
+  color?: string;
 }
 
 const COMPOUNDS = {
@@ -28,18 +30,21 @@ export function TireStrategyViz({ stints, drivers }: { stints: readonly OpenF1St
   for (const stint of stints) byDriver.set(stint.driver_number, [...(byDriver.get(stint.driver_number) ?? []), stint]);
   const classified = drivers.filter((driver) => byDriver.has(driver.driverNumber));
   const others = [...byDriver.keys()].filter((number) => !drivers.some((driver) => driver.driverNumber === number))
-    .map((driverNumber) => ({ driverNumber, label: `#${driverNumber}` }));
+    .map((driverNumber): TireStrategyDriver => ({ driverNumber, label: `#${driverNumber}` }));
   const laps = Math.max(1, ...stints.map((stint) => stint.lap_end));
   const used = new Map(stints.map((stint) => [compoundOf(stint).name, compoundOf(stint).color]));
 
   return (
-    <div>
-      <ul className={styles.key} aria-label="Tyre colours">
-        {[...used].map(([name, color]) => <li key={name}><i style={paint(color)} aria-hidden />{name}</li>)}
-      </ul>
+    <div className={styles.panel}>
+      <div className={styles.head}>
+        <span className={styles.label}>Stints by driver</span>
+        <ul className={styles.key} aria-label="Tyre colours">
+          {[...used].map(([name, color]) => <li key={name}><i style={paint(color)} aria-hidden />{name}</li>)}
+        </ul>
+      </div>
       <ol className={styles.rows}>
         {[...classified, ...others].map((driver) => (
-          <li key={driver.driverNumber} className={styles.row}>
+          <li key={driver.driverNumber} className={styles.row} style={driver.color ? { "--team": driver.color } as React.CSSProperties : undefined}>
             <span className={styles.place}>{drivers.indexOf(driver) + 1 || ""}</span>
             <span className={styles.code}>{driver.label}</span>
             <span className={styles.track}>
@@ -61,3 +66,4 @@ export function TireStrategyViz({ stints, drivers }: { stints: readonly OpenF1St
     </div>
   );
 }
+

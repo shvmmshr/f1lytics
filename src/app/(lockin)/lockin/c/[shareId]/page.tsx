@@ -54,9 +54,9 @@ export default async function ShareCardPage({ params }: Props) {
         rank={share.score?.rank ?? null}
         players={share.score?.players ?? null}
       />
-      <section className="mt-12 flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <h2 className={styles.h2}>Think you can do better?</h2>
+      <section className={`${styles.panel} mt-8 flex flex-wrap items-end justify-between gap-6`}>
+        <div className="min-w-0">
+          <h2 className={styles.panelTitle}>Think you can do better?</h2>
           <p className="mt-3 max-w-prose leading-relaxed text-text-secondary">{open ? `The ${open.fullName} is next. Call pole, the podium and the fastest lap for free.` : "The season is over. The daily strategy calls carry on."}</p>
         </div>
         <Link href={open ? "/lockin" : "/lockin/daily"} className={styles.primary}>{open ? "Make your calls" : "Play today’s Pit Wall"}</Link>

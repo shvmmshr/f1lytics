@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { GameHeader } from "@/components/lockin/game-header";
 import styles from "@/components/lockin/game.module.css";
 import { ScoringGuide } from "@/components/lockin/scoring-guide";
+import { SectionHeader } from "@/components/shared/broadcast";
+import { maxPoints } from "@/lib/lockin/scoring";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
@@ -19,19 +22,19 @@ const RULES = [
 export default function RulesPage() {
   return (
     <div className={styles.shell}>
-      <h1 className={styles.title}>Rules and scoring</h1>
-      <div className="mt-12 grid items-start gap-12 lg:grid-cols-[1fr_1.2fr]">
+      <GameHeader label="Rules" meta={`${RULES.length + 1} sections · up to ${maxPoints(false)} points a weekend · ${maxPoints(true)} with a sprint · free to play`} title="Rules and scoring" />
+      <div className={`${styles.split} ${styles.even} mt-7`}>
         <ScoringGuide />
-        <div className="grid gap-10">
+        <div className={styles.rules}>
           {RULES.map((rule) => (
-            <section key={rule.title}>
-              <h2 className={styles.h2}>{rule.title}</h2>
-              {rule.text.map((paragraph) => <p key={paragraph} className="mt-3 max-w-prose leading-relaxed text-text-secondary">{paragraph}</p>)}
+            <section key={rule.title} className={styles.rule}>
+              <SectionHeader label={rule.title} />
+              {rule.text.map((paragraph) => <p key={paragraph} className={styles.text}>{paragraph}</p>)}
             </section>
           ))}
-          <section>
-            <h2 className={styles.h2}>Report a problem</h2>
-            <p className="mt-3 max-w-prose leading-relaxed text-text-secondary">Open a request on GitHub with the page and a short description. Requests are public, so leave out personal details. The <Link href="/privacy" className="underline underline-offset-4">privacy notice</Link> covers what the game stores.</p>
+          <section className={styles.rule}>
+            <SectionHeader label="Report a problem" />
+            <p className={styles.text}>Open a request on GitHub with the page and a short description. Requests are public, so leave out personal details. The <Link href="/privacy" className="underline underline-offset-4">privacy notice</Link> covers what the game stores.</p>
             <a href="https://github.com/shvmmshr/f1lytics/issues/new?title=Lock%20In%20support" target="_blank" rel="noopener noreferrer" className={`${styles.secondary} mt-5`}>Report on GitHub</a>
           </section>
         </div>

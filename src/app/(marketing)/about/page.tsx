@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ARCHIVE_SEASON, CURRENT_SEASON } from "@/lib/season";
-import { F1, Mono, Grid as BroadcastGrid, SectionHeader } from "@/components/shared/broadcast";
+import { F1, Grid as BroadcastGrid, SectionHeader } from "@/components/shared/broadcast";
 import { JsonLd } from "@/components/shared/json-ld";
 import { createPageMetadata, absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/seo/metadata";
 
@@ -39,7 +39,11 @@ export default function AboutPage() {
           className="relative"
           style={{ padding: "56px clamp(20px, 6vw, 80px) 44px", borderBottom: `1px solid ${F1.line}` }}
         >
-          <Mono style={{ color: F1.red, fontSize: 11, letterSpacing: "0.24em" }}>ABOUT / METHODOLOGY</Mono>
+          <div className="flex flex-col items-start gap-2 font-mono text-[11px] uppercase sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
+          <span className="shrink-0 tracking-[0.24em] text-signal-red">About</span>
+          <span aria-hidden className="hidden h-px w-10 shrink-0 bg-line sm:block" />
+          <span className="min-w-0 leading-relaxed tracking-[0.16em] text-text-muted">Methodology · {sources.length} data sources · Open source</span>
+        </div>
           <h1 className="font-display mt-3 uppercase" style={{ fontSize: "clamp(42px, 8vw, 96px)", fontWeight: 700, lineHeight: 0.9 }}>
             DATA WITH CONTEXT<span style={{ color: F1.red }}>.</span>
           </h1>
@@ -52,9 +56,10 @@ export default function AboutPage() {
           <section>
             <SectionHeader label="DATA SOURCES" />
             <div className="grid gap-px md:grid-cols-2" style={{ background: F1.line, border: `1px solid ${F1.line}` }}>
-              {sources.map(([name, detail]) => (
-                <article key={name} className="p-6" style={{ background: F1.bg2 }}>
-                  <h2 className="font-display text-2xl">{name}</h2>
+              {sources.map(([name, detail], index) => (
+                <article key={name} className="p-5 sm:p-6" style={{ background: F1.bg2 }}>
+                  <span aria-hidden className="block font-mono text-[11px] tracking-[0.18em] text-signal-red">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 className="mt-2 font-display text-2xl uppercase">{name}</h3>
                   <p className="mt-2" style={{ color: F1.fg2 }}>{detail}</p>
                 </article>
               ))}
@@ -79,13 +84,13 @@ export default function AboutPage() {
 
           <section>
             <SectionHeader label="HOW TO READ THE NUMBERS" />
-            <dl className="grid gap-6 sm:grid-cols-2">
+            <dl className="grid gap-px border border-line bg-line sm:grid-cols-2">
               {[
                 ["Championship points", "Official standings include both Grands Prix and sprints. Comparison progression combines published results from both. A newly published race can appear before the standings catch up."],
                 ["Race form and head-to-heads", "These use Grands Prix only. Retirements are shown separately from completed finishes. Average qualifying describes grid-session classification, not a driver's starting position after penalties."],
                 ["Lap times", "Recorded lap durations include pit laps and traffic. A single fastest lap does not establish race pace. Compare longer runs on similar tyres and watch for safety-car periods."],
                 ["Gaps and intervals", "Gap is the distance in time to the leader; interval is to the car immediately ahead. Missing timing is unavailable data, not a zero-second gap. Session review shows recorded data and is not a live broadcast."],
-              ].map(([term, detail]) => <div key={term}><dt className="font-display text-2xl">{term}</dt><dd className="mt-2" style={{ color: F1.fg2 }}>{detail}</dd></div>)}
+              ].map(([term, detail]) => <div key={term} className="bg-bg-secondary p-5 sm:p-6"><dt className="font-display text-2xl uppercase">{term}</dt><dd className="mt-2" style={{ color: F1.fg2 }}>{detail}</dd></div>)}
             </dl>
           </section>
 
@@ -109,8 +114,8 @@ export default function AboutPage() {
           </section>
 
           <div>
-            <Link href="/" className="font-mono text-xs tracking-[0.18em] hover:text-white" style={{ color: F1.fg2 }}>
-              ← RETURN TO F1LYTICS
+            <Link href="/" className="inline-flex min-h-11 items-center border border-line-hi bg-bg-secondary px-5 font-mono text-[11px] uppercase tracking-[0.18em] text-text-secondary hover:bg-bg-tertiary hover:text-white">
+              ← Return to F1lytics
             </Link>
           </div>
         </div>

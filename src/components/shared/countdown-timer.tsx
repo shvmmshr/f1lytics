@@ -7,7 +7,7 @@ import {
   differenceInMinutes,
   differenceInSeconds,
 } from "date-fns";
-import { F1 } from "@/components/shared/broadcast";
+import { F1, Mono } from "@/components/shared/broadcast";
 
 interface CountdownTimerProps {
   targetDate: Date;
@@ -38,7 +38,12 @@ export function CountdownTimer({ targetDate, label }: CountdownTimerProps) {
   const seconds = now ? Math.max(0, differenceInSeconds(targetDate, now) % 60) : null;
 
   const renderLabel = label && (
-    <p className="mb-3 text-sm text-text-secondary">{label}</p>
+    <Mono
+      className="mb-3 block uppercase"
+      style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.18em" }}
+    >
+      {label}
+    </Mono>
   );
 
   // Once the event has started, never show negative/zero counters — show a live state.
@@ -46,17 +51,22 @@ export function CountdownTimer({ targetDate, label }: CountdownTimerProps) {
     return (
       <div>
         {renderLabel}
-        <p className="font-semibold" style={{ color: F1.red }}>Session in progress</p>
+        <Mono
+          className="block uppercase"
+          style={{ fontSize: 14, color: F1.red, letterSpacing: "0.2em", fontWeight: 700 }}
+        >
+          ● SESSION IN PROGRESS
+        </Mono>
       </div>
     );
   }
 
   // `null` values (pre-mount) render as "--" placeholders to preserve layout.
   const blocks = [
-    { value: days, label: "days" },
-    { value: hours, label: "hours" },
-    { value: minutes, label: "min" },
-    { value: seconds, label: "sec" },
+    { value: days, label: "DAYS" },
+    { value: hours, label: "HRS" },
+    { value: minutes, label: "MIN" },
+    { value: seconds, label: "SEC" },
   ];
 
   return (
@@ -81,7 +91,17 @@ export function CountdownTimer({ targetDate, label }: CountdownTimerProps) {
             >
               {block.value === null ? "--" : String(block.value).padStart(2, "0")}
             </div>
-            <span className="mt-1.5 block text-xs text-text-secondary">{block.label}</span>
+            <Mono
+              className="block"
+              style={{
+                fontSize: 9,
+                color: F1.fg3,
+                letterSpacing: "0.2em",
+                marginTop: 6,
+              }}
+            >
+              {block.label}
+            </Mono>
           </div>
         ))}
       </div>

@@ -147,9 +147,11 @@
 .skip:hover { color: #fff; }
 .replay {
   min-height: 44px;
-  color: var(--color-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 6px;
+  font-family: var(--font-jetbrains-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 .replay:hover { color: var(--color-text-primary); }

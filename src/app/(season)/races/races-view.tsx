@@ -2,7 +2,7 @@ import { CURRENT_SEASON, seasonPath, type Season } from "@/lib/season";
 import { PageHeader } from "@/components/shared/page-header";
 import Link from "next/link";
 import { CircuitOutline } from "@/components/shared/circuit-outline";
-import { getCircuits, getRoundCount, getRoundNumber } from "@/lib/constants";
+import { formatRound, getCircuits, getRoundCount } from "@/lib/constants";
 import { getRaceResults } from "@/lib/api/jolpica";
 import { PageTransition } from "@/components/layout/page-transition";
 import { constructorLabel, teamColorForName } from "@/lib/constructor-map";
@@ -44,6 +44,11 @@ export async function RacesView({ season }: { season: Season }) {
     (c) => !c.cancelled && c.raceDate >= today && !winnerByDate.has(c.raceDate)
   )?.raceDate;
 
+  const circuits = getCircuits(season);
+  const sprints = circuits.filter((c) => c.isSprint && !c.cancelled).length;
+  const completed = circuits.filter((c) => !c.cancelled && winnerByDate.has(c.raceDate)).length;
+  const cancelled = circuits.filter((c) => c.cancelled).length;
+
   return (
     <PageTransition>
       <JsonLd
@@ -51,33 +56,46 @@ export async function RacesView({ season }: { season: Season }) {
           `${season} F1 races`,
           sectionCopy("races", season).description,
           seasonPath(season, "/races"),
-          getCircuits(season).filter((circuit) => !circuit.cancelled).map((circuit) => ({
+          circuits.filter((circuit) => !circuit.cancelled).map((circuit) => ({
             name: circuit.fullName,
             path: seasonPath(season, `/races/${circuit.slug}`),
           })),
         )}
       />
-      <PageHeader title={`${season} races`} description={season === CURRENT_SEASON ? `${getRoundCount(season)} Grands Prix, ${getCircuits(season).filter((c) => c.isSprint && !c.cancelled).length} with a sprint.` : `Results for all ${getRoundCount(season)} Grands Prix.`} />
+      <PageHeader
+        label="Races"
+        meta={`${season} season · ${getRoundCount(season)} Grands Prix · ${sprints} sprints · ${completed} completed${cancelled ? ` · ${cancelled} cancelled` : ""}`}
+        title={`${season} races`}
+        description={season === CURRENT_SEASON ? `${getRoundCount(season)} Grands Prix, ${sprints} with a sprint.` : `Results for all ${getRoundCount(season)} Grands Prix.`}
+      />
       <div className={styles.grid}>
-        {getCircuits(season).map((circuit) => {
+        {circuits.map((circuit) => {
           const isNext = circuit.raceDate === nextRaceDate;
           const winner = circuit.cancelled ? undefined : winnerByDate.get(circuit.raceDate);
           return (
             <Link
               key={circuit.id}
               href={seasonPath(season, `/races/${circuit.slug}`)}
-              className={`group ${styles.card} ${isNext ? styles.next : ""} ${circuit.cancelled ? styles.off : ""}`}
+              className={`${styles.card} ${isNext ? styles.next : ""} ${circuit.cancelled ? styles.off : ""}`}
             >
               <CircuitOutline venue={circuit.id} />
-              <span className={styles.when}>{circuit.cancelled ? "Cancelled" : `${isNext ? "Next race" : `Round ${getRoundNumber(circuit)}`}, ${raceDay.format(new Date(`${circuit.raceDate}T00:00:00Z`))}`}</span>
+              <span className={styles.top}>
+                <span className={styles.round}>{circuit.cancelled ? "Cancelled" : `Round ${formatRound(circuit)}`}</span>
+                <time dateTime={circuit.raceDate} className={styles.date}>{raceDay.format(new Date(`${circuit.raceDate}T00:00:00Z`))}</time>
+              </span>
               <h2 className={styles.name}>{circuit.fullName}</h2>
-              {circuit.isSprint && !circuit.cancelled && <span className={styles.sprint}>Sprint weekend</span>}
+              <span className={styles.chips}>
+                {isNext && <span className={`${styles.chip} ${styles.upNext}`}>Next race</span>}
+                {circuit.isSprint && !circuit.cancelled && <span className={`${styles.chip} ${styles.sprint}`}>Sprint weekend</span>}
+              </span>
               <span className={styles.result}>
                 {winner ? (
                   <span className={styles.winner} style={{ "--team": teamColorForName(winner.Constructor.name, "#84848F") } as React.CSSProperties}>
-                    <b>{winner.Driver.familyName}</b>{constructorLabel(winner.Constructor, season)}
+                    <span className={styles.label}>Winner</span>
+                    <b>{winner.Driver.familyName}</b>
+                    <span className={styles.team}>{constructorLabel(winner.Constructor, season)}</span>
                   </span>
-                ) : !circuit.cancelled && circuit.raceDate < today ? "Result not in yet" : circuit.city}
+                ) : <span className={styles.label}>{!circuit.cancelled && circuit.raceDate < today ? "Result not in yet" : `${circuit.city}, ${circuit.country}`}</span>}
               </span>
             </Link>
           );

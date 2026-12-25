@@ -1,4 +1,5 @@
 import { DailyGame } from "@/components/lockin/daily-game";
+import { GameHeader } from "@/components/lockin/game-header";
 import styles from "@/components/lockin/game.module.css";
 import { nowMs } from "@/lib/clock";
 import { getDailyChallenge } from "@/lib/lockin/daily";
@@ -16,8 +17,9 @@ export default function DailyPage() {
   const challenge = getDailyChallenge(nowMs());
   return (
     <div className={styles.shell}>
-      <h1 className={styles.title}>You have the pit wall</h1>
-      <p className={styles.lede}>Three strategy calls a day, one attempt at each. Everything you need is on the screen.</p>
+      <GameHeader label="Pit Wall" meta={`No. ${challenge.number} · ${challenge.day} UTC · ${challenge.calls.length} calls · Practice puzzles`} title="You have the pit wall">
+        Three strategy calls a day, one attempt at each. Everything you need is on the screen.
+      </GameHeader>
       <DailyGame key={challenge.day} challenge={challenge} />
       <p className={`${styles.small} mt-5 max-w-prose`}>Simplified puzzles, not real race data. Scores stay on this device and do not count towards the season.</p>
     </div>

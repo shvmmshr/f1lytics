@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageTransition } from "@/components/layout/page-transition";
 import styles from "@/components/profile/profile.module.css";
 import { teamPaint } from "@/components/profile/team-paint";
+import { F1, Mono, PosPill, SectionHeader } from "@/components/shared/broadcast";
 import { JsonLd } from "@/components/shared/json-ld";
 import { PageHeader } from "@/components/shared/page-header";
 import { SeasonNotice } from "@/components/shared/season-notice";
@@ -55,6 +56,7 @@ export async function DriversView({ season }: { season: Season }) {
   });
   // Last season's substitutes are not entrants of a season that has yet to start.
   const additionalEntrants = shown === season ? standings.filter((entry) => !getDriverFromJolpica(entry.Driver)) : [];
+  const teamCount = new Set(sortedDrivers.map((driver) => driver.teamId)).size;
   const order = shown === season ? "in championship order" : `in the order they finished ${shown}`;
 
   return (
@@ -71,6 +73,8 @@ export async function DriversView({ season }: { season: Season }) {
         )}
       />
       <PageHeader
+        label="The grid"
+        meta={`${season} season · ${sortedDrivers.length} drivers · ${teamCount} teams`}
         title="Drivers"
         description={season === CURRENT_SEASON
           ? `The ${sortedDrivers.length} drivers entered for ${season}, ${order}.`
@@ -78,28 +82,30 @@ export async function DriversView({ season }: { season: Season }) {
       />
       <SeasonNotice season={season} shown={shown} className="px-[var(--page-gutter)] pt-6" />
 
-      <div className={styles.drivers}>
+      <div className={styles.grid}>
         {sortedDrivers.map((driver, index) => {
           const team = getTeams(season)[driver.teamId];
           const stat = pointsMap.get(driver.id);
           const leads = index === 0 && stat !== undefined;
           return (
-            <Link key={driver.id} href={seasonPath(season, `/drivers/${driver.slug}`)} className={styles.tile} data-leader={leads} style={teamPaint(team.color)}>
-              <span className={styles.tileNumber} aria-hidden>{driver.number}</span>
-              <Image
-                src={driver.image}
-                alt=""
-                width={300}
-                height={862}
-                sizes={leads ? "(max-width: 639px) 55vw, 340px" : "(max-width: 639px) 38vw, (max-width: 1023px) 26vw, 230px"}
-                priority={index === 0}
-              />
-              <div className={styles.tileCopy}>
-                <h2 className={styles.tileName}><small>{driver.firstName} </small>{driver.lastName}</h2>
-                <span className={styles.tileMeta}>
-                  <span>{team.name}</span>
-                  {stat && <span><strong>P<span>{stat.position}</span></strong>, {stat.points} pts{stat.wins > 0 && `, ${stat.wins} ${stat.wins === 1 ? "win" : "wins"}`}</span>}
-                </span>
+            <Link key={driver.id} href={seasonPath(season, `/drivers/${driver.slug}`)} className={styles.card} data-leader={leads} style={teamPaint(team.color)}>
+              <span className={styles.cardNumber} aria-hidden>{driver.number}</span>
+              <div className={styles.cardTop}>
+                {stat ? <PosPill pos={stat.position} size="sm" /> : <span className={styles.label} aria-hidden>—</span>}
+                <span className={styles.label}>{team.name}</span>
+              </div>
+              <div className={styles.cardBody}>
+                <div className={styles.cardPhoto}>
+                  <Image src={driver.image} alt="" width={300} height={862} sizes={leads ? "(max-width: 639px) 88px, 132px" : "88px"} priority={index === 0} />
+                </div>
+                <div className={styles.cardName}>
+                  <h2><small>{driver.firstName} </small>{driver.lastName}</h2>
+                  <span className={styles.label}>#{driver.number} · {driver.abbreviation}</span>
+                </div>
+              </div>
+              <div className={styles.cardFoot}>
+                <div><span className={styles.label}>Points</span><b>{stat ? stat.points : "—"}</b></div>
+                <div><span className={styles.label}>Wins</span><b data-won={stat !== undefined && stat.wins > 0}>{stat ? stat.wins : "—"}</b></div>
               </div>
             </Link>
           );
@@ -107,26 +113,29 @@ export async function DriversView({ season }: { season: Season }) {
       </div>
 
       {additionalEntrants.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.heading}>Additional {season} race entrants</h2>
-          <p className={styles.note}>Drivers outside the main entry list who raced during the season. Teams come from the standings feed.</p>
-          <ul className="mt-5">
+        <section className={styles.section} aria-label={`Additional ${season} race entrants`}>
+          <SectionHeader
+            label={`Additional ${season} race entrants`}
+            right={<Mono style={{ fontSize: 11, color: F1.fg3, letterSpacing: "0.16em" }}>{additionalEntrants.length} {additionalEntrants.length === 1 ? "DRIVER" : "DRIVERS"}</Mono>}
+          />
+          <ul className={styles.extras}>
             {additionalEntrants.map((entry) => (
-              <li key={entry.Driver.driverId} className="flex flex-wrap items-center justify-between gap-x-6 border-t border-line py-3">
+              <li key={entry.Driver.driverId}>
                 <div>
-                  <p className="font-display text-2xl font-bold">{entry.Driver.givenName} {entry.Driver.familyName}</p>
-                  <p className="text-sm text-text-secondary">{entry.Constructors.map((constructor) => {
+                  <p className={styles.extraName}>{entry.Driver.givenName} {entry.Driver.familyName}</p>
+                  <p className={styles.label}>{entry.Constructors.map((constructor) => {
                     const id = mapConstructorToTeamId(constructor.constructorId, constructor.name);
                     return (id && getTeams(shown)[id]?.name) || constructor.name;
                   }).join(" and ")}</p>
                 </div>
-                <p className="tabular-nums text-text-secondary">P{entry.position}, {entry.points} pts</p>
+                <p className={styles.label}>P{entry.position} · {entry.points} pts</p>
               </li>
             ))}
           </ul>
+          <p className={styles.note}>Drivers outside the main entry list who raced during the season. Teams come from the standings feed.</p>
         </section>
       )}
-      <div className={`${styles.wrap} pb-20 pt-8`}><Link href={seasonPath(season, "/standings")} className={styles.link}>Full driver standings</Link></div>
+      <div className={`${styles.wrap} ${styles.last} pt-6`}><Link href={seasonPath(season, "/standings")} className={styles.monoLink}>Full driver standings →</Link></div>
     </PageTransition>
   );
 }

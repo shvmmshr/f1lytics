@@ -1,3 +1,4 @@
+import { PosPill } from "@/components/shared/broadcast";
 import { Reveal } from "./reveal";
 import styles from "./tower.module.css";
 
@@ -30,14 +31,19 @@ interface LeaderboardTableProps {
 
 /** The tower before anyone has scored. */
 export function EmptyTower() {
-  return <div className={styles.empty} aria-hidden>{[1, 2, 3, 4, 5].map((place) => <div key={place}><b>{place}</b></div>)}</div>;
+  return (
+    <div className={styles.empty} aria-hidden>
+      <p className={styles.emptyHead}><span>Pos · Player</span><span>Points</span></p>
+      {[1, 2, 3, 4, 5].map((place) => <div key={place}><b><PosPill pos={place} /></b><i style={{ width: `${62 - place * 8}%` }} /><i /></div>)}
+    </div>
+  );
 }
 
 export function LeaderboardTable({ rows, caption, emptyText, highlightUserId = null, showRounds = false, ownRow = null }: LeaderboardTableProps) {
   if (rows.length === 0) {
     return (
       <div>
-        <p className="mb-4 max-w-prose leading-relaxed text-text-secondary">{emptyText}</p>
+        <p className="mb-4 max-w-prose font-mono text-[11px] uppercase leading-relaxed tracking-[0.16em] text-text-muted">{emptyText}</p>
         <EmptyTower />
       </div>
     );
@@ -50,7 +56,7 @@ export function LeaderboardTable({ rows, caption, emptyText, highlightUserId = n
     const me = row.userId === highlightUserId;
     return (
       <tr key={row.userId} className={styles.row} data-row data-leader={leader} data-me={me}>
-        <td className={styles.pos}>{row.rank}</td>
+        <td className={styles.pos}><PosPill pos={row.rank} /></td>
         <td className={styles.player}>
           <span className={styles.name}>
             <b title={row.displayName}>{row.displayName}</b>

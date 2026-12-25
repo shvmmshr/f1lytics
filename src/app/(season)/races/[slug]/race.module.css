@@ -1,21 +1,62 @@
-.section { padding: clamp(48px, 6vw, 88px) var(--page-gutter); border-top: 1px solid var(--color-line); scroll-margin-top: 64px; }
-.heading { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+.section { padding: 40px var(--page-gutter); border-top: 1px solid var(--color-line); scroll-margin-top: 64px; }
+.label { font-family: var(--font-jetbrains-mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-muted); }
+.note { max-width: 64ch; margin-bottom: 20px; font-size: 15px; line-height: 1.6; color: var(--color-text-secondary); }
+.link { display: inline-flex; min-height: 44px; align-items: center; font-family: var(--font-jetbrains-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); transition: color 160ms; }
+.link:hover { color: var(--color-signal-red); }
+.chip { display: inline-flex; align-items: center; padding: 2px 7px; border: 1px solid currentColor; font-family: var(--font-jetbrains-mono); font-size: 10px; line-height: 1.5; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
+.sprint { color: var(--color-signal-amber); }
 
-/* ── Before the race: the circuit ─────────────────────── */
-.hero { position: relative; overflow: hidden; padding: 28px var(--page-gutter) 40px; }
-.title { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(48px, 7.4vw, 112px); line-height: 0.96; letter-spacing: -0.045em; text-transform: uppercase; text-wrap: balance; }
-.stage { display: block; width: 100%; height: 66vw; max-height: 360px; margin-top: 12px; }
-.meta { margin-top: 20px; max-width: 54ch; font-size: 17px; line-height: 1.6; color: var(--color-text-secondary); }
+/* ── Identity: round line, title, facts ───────────────── */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px var(--page-gutter) 36px; background: linear-gradient(135deg, color-mix(in srgb, var(--color-signal-red) 10%, transparent), transparent 60%); }
+.heroMain { min-width: 0; }
+.eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.round { flex-shrink: 0; font-family: var(--font-jetbrains-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; white-space: nowrap; color: var(--color-signal-red); }
+.rule { display: none; flex-shrink: 0; width: 40px; height: 1px; background: var(--color-line); }
+.title { margin-top: 12px; font-family: var(--font-antonio); font-weight: 700; font-size: clamp(44px, 7vw, 96px); line-height: 0.92; letter-spacing: -0.04em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.title i { font-style: normal; color: var(--color-signal-red); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 16px; font-family: var(--font-jetbrains-mono); font-size: 12px; line-height: 1.6; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); }
+.facts > [aria-hidden] { color: var(--color-text-faint); }
+.meta { margin-top: 18px; max-width: 54ch; font-size: 16px; line-height: 1.6; color: var(--color-text-secondary); }
+
+/* Before the race: the circuit, framed. */
+.stageFrame { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--color-line); background: var(--color-bg-ink); }
+.stageBox { position: relative; height: 66vw; max-height: 360px; }
+.stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.stageNote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 14px; border-top: 1px solid var(--color-line); }
+@media (min-width: 640px) { .rule { display: block; } }
 @media (min-width: 1024px) {
-  .hero[data-stage] { min-height: 560px; padding-right: 46%; display: flex; flex-direction: column; justify-content: center; }
-  .stage { position: absolute; top: 0; right: 0; width: 46%; height: 100%; max-height: none; margin: 0; }
+  .hero[data-stage] { grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: stretch; gap: 32px; }
+  .hero[data-stage] .heroMain { display: flex; flex-direction: column; justify-content: center; }
+  .stageBox { flex: 1; height: auto; max-height: none; min-height: 440px; }
 }
 
+/* ── Panels and cell grids ────────────────────────────── */
+.panel { min-width: 0; border: 1px solid var(--color-line); background: var(--color-bg-secondary); }
+.panel + .panel { margin-top: 16px; }
+.panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding: 10px 16px; border-bottom: 1px solid var(--color-line); }
+.panelBody { padding: 16px; font-size: 16px; line-height: 1.65; color: var(--color-text-secondary); }
+.panelFoot { padding: 0 16px; border-top: 1px solid var(--color-line); }
+.turns > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--color-line); }
+.turns dt { font-family: var(--font-jetbrains-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-signal-red); }
+.turns dd { font-size: 15px; line-height: 1.4; }
+.last li { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 13px; border-top: 1px solid var(--color-line); border-left: 3px solid var(--team); }
+.last li:first-child { border-top: 0; }
+.last b { display: block; font-family: var(--font-antonio); font-weight: 600; font-size: 18px; line-height: 1.15; letter-spacing: 0.01em; text-transform: uppercase; }
+
+.cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--color-line); background: var(--color-line); }
+.cell { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 14px 16px 16px; background: var(--color-bg-primary); }
+.cellValue { font-family: var(--font-antonio); font-weight: 600; font-size: clamp(28px, 3.6vw, 46px); line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cellNote { margin-top: auto; font-size: 13px; line-height: 1.45; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.purple { color: var(--color-signal-purple); }
+.green { color: var(--color-status-green); }
+@media (min-width: 900px) { .cells { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cell { padding: 16px 20px 18px; } }
+
 /* ── After the race: the podium ───────────────────────── */
-.compact { padding-bottom: 20px; }
-.compact .title { font-size: clamp(40px, 5.4vw, 80px); }
-.podium { display: grid; grid-template-columns: 1fr 1.16fr 1fr; align-items: end; gap: clamp(3px, 0.6vw, 8px); padding: 0 var(--page-gutter); background: linear-gradient(transparent 20%, color-mix(in srgb, var(--winner) 20%, transparent)); }
-.podium li { min-width: 0; }
+.compact { padding-bottom: 24px; }
+.compact .title { font-size: clamp(40px, 5.6vw, 80px); }
+.podiumFrame { position: relative; margin: 0 var(--page-gutter); border: 1px solid var(--color-line); background: var(--color-bg-ink); }
+.podium { display: grid; grid-template-columns: 1fr 1.16fr 1fr; gap: 1px; background: var(--color-line); }
+.podium li { display: flex; min-width: 0; flex-direction: column; justify-content: flex-end; background: color-mix(in srgb, var(--team) 10%, var(--color-bg-ink)); }
 .podium li:nth-child(1) { order: 2; }
 .podium li:nth-child(2) { order: 1; }
 .podium li:nth-child(3) { order: 3; }
@@ -23,50 +64,68 @@
 .podium li:nth-child(1) .figure { height: clamp(210px, 37vw, 520px); }
 .figure img { position: absolute; top: 0; left: 50%; width: min(118%, 330px); max-width: none; height: auto; transform: translateX(-50%); }
 .podium li:nth-child(1) .figure img { width: min(122%, 410px); }
-.step { display: flex; flex-direction: column; padding: 12px clamp(8px, 1.6vw, 24px) 16px; background: linear-gradient(color-mix(in srgb, var(--team) 30%, #141418), #141418); border-top: 6px solid var(--team); }
-.podium li:nth-child(1) .step { min-height: clamp(210px, 24vw, 310px); }
-.podium li:nth-child(2) .step { min-height: clamp(172px, 19vw, 240px); }
-.podium li:nth-child(3) .step { min-height: clamp(146px, 15vw, 196px); }
-.place { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(44px, 7.4vw, 108px); line-height: 0.95; letter-spacing: -0.04em; }
-.driver { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(19px, 3vw, 42px); line-height: 1.12; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.step { display: flex; flex-direction: column; gap: 4px; padding: 10px clamp(8px, 1.6vw, 20px) 12px; background: var(--color-bg-secondary); border-top: 3px solid var(--team); }
+.podium li:nth-child(1) .step { min-height: clamp(176px, 20vw, 250px); }
+.podium li:nth-child(2) .step { min-height: clamp(150px, 16vw, 200px); }
+.podium li:nth-child(3) .step { min-height: clamp(132px, 13vw, 168px); }
+.place { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(40px, 6.4vw, 92px); line-height: 0.95; letter-spacing: -0.04em; color: #cd7f32; }
+.podium li:nth-child(1) .place { color: var(--color-signal-amber); }
+.podium li:nth-child(2) .place { color: #c0c0c8; }
+.driver { font-family: var(--font-antonio); font-weight: 700; font-size: clamp(19px, 3vw, 40px); line-height: 1.1; letter-spacing: -0.01em; text-transform: uppercase; overflow-wrap: anywhere; }
 .driver a { display: inline-flex; min-height: 44px; align-items: center; }
-.driver a:hover { text-decoration: underline; text-underline-offset: 5px; }
-.podiumDetail { font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); overflow-wrap: anywhere; }
-.story { display: grid; gap: 24px 48px; padding: 32px var(--page-gutter) 28px; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.5; }
-@media (min-width: 900px) { .story { grid-template-columns: minmax(0, 1.4fr) auto; align-items: end; } }
+.driver a:hover { color: var(--color-signal-red); }
+.podiumDetail { font-family: var(--font-jetbrains-mono); font-size: 10px; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.podiumTime { margin-top: auto; padding-top: 8px; font-family: var(--font-jetbrains-mono); font-size: clamp(11px, 1.3vw, 14px); font-variant-numeric: tabular-nums; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.glance { padding: 32px var(--page-gutter) 36px; }
 
-/* ── Tables ───────────────────────────────────────────── */
-.table { width: 100%; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.table th { padding: 8px 10px; text-align: left; font-size: 14px; font-weight: 400; color: var(--color-text-muted); }
-.table td { padding: 6px 10px; border-top: 1px solid var(--color-line); }
+.jump { display: flex; flex-wrap: wrap; gap: 1px; margin: 0 var(--page-gutter) 36px; border: 1px solid var(--color-line); background: var(--color-line); }
+.jump a { display: flex; flex: 1 1 auto; min-height: 44px; align-items: center; justify-content: center; padding: 0 16px; background: var(--color-bg-primary); font-family: var(--font-jetbrains-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; color: var(--color-text-secondary); transition: color 160ms, background 160ms; }
+.jump a:hover { background: var(--color-bg-secondary); color: var(--color-text-primary); }
+
+/* ── Timing tower ─────────────────────────────────────── */
+.tower { border: 1px solid var(--color-line); background: var(--color-bg-primary); }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table th { padding: 10px; border-bottom: 1px solid var(--color-line); background: var(--color-bg-secondary); text-align: left; font-family: var(--font-jetbrains-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; color: var(--color-text-muted); }
+.table td { padding: 4px 10px; border-top: 1px solid var(--color-line); }
+.table tbody tr:first-child td { border-top: 0; }
 .table tbody tr:hover { background: var(--color-bg-secondary); }
 .table .num { text-align: right; white-space: nowrap; }
-.table td.pos { width: 54px; padding-left: 16px; box-shadow: inset 4px 0 var(--team); font-family: var(--font-antonio); font-weight: 700; font-size: 22px; white-space: nowrap; }
-.table td.pos[data-out="true"] { font-size: 16px; color: var(--color-text-muted); }
-.name { font-size: 17px; font-weight: 600; line-height: 1.25; }
-.name a, .team a { display: inline-flex; min-height: 44px; align-items: center; }
-.name a:hover, .team a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.team { color: var(--color-text-secondary); }
-.sub { display: block; margin-top: -6px; padding-bottom: 6px; font-size: 14px; font-weight: 400; color: var(--color-text-muted); }
+.table td.num { font-family: var(--font-jetbrains-mono); font-size: 13px; }
+.table td.pos { width: 58px; padding-left: 14px; box-shadow: inset 3px 0 var(--team); white-space: nowrap; }
+.out { font-family: var(--font-jetbrains-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
+.name { font-family: var(--font-antonio); font-weight: 600; font-size: 18px; line-height: 1.2; letter-spacing: 0.01em; text-transform: uppercase; }
+.given { font-weight: 400; color: var(--color-text-secondary); }
+.name a, .name .plain, .team a { display: inline-flex; min-height: 44px; align-items: center; }
+.name a:hover, .team a:hover { color: var(--color-signal-red); }
+.team { font-family: var(--font-jetbrains-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-secondary); }
+.sub { display: block; margin-top: -8px; padding-bottom: 6px; font-family: var(--font-jetbrains-mono); font-size: 10px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-muted); }
+.fl { margin-left: 8px; padding: 1px 5px; border: 1px solid currentColor; font-family: var(--font-jetbrains-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.14em; text-decoration: none; vertical-align: middle; color: var(--color-signal-purple); }
+.points { font-weight: 700; color: var(--color-text-primary); }
 @media (max-width: 767px) {
   .given { display: none; }
   .table .wide { display: none; }
   .table td, .table th { padding-inline: 6px; }
+  .table td.pos { width: 48px; padding-left: 10px; }
 }
 @media (min-width: 768px) { .sub { display: none; } }
 
 /* ── Starting grid ────────────────────────────────────── */
-.slots { display: grid; gap: 4px; margin-top: 28px; max-width: 920px; }
-.slot { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 60px; padding: 6px 14px; background: var(--color-bg-secondary); border-left: 4px solid var(--team); }
-.slot b { font-family: var(--font-antonio); font-size: 26px; text-align: right; }
+.slots { display: grid; gap: 4px; max-width: 980px; }
+.slot { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px; padding: 6px 14px 6px 11px; border: 1px solid var(--color-line); border-left: 3px solid var(--team); background: var(--color-bg-secondary); }
+.slotName { font-family: var(--font-antonio); font-weight: 600; font-size: 17px; letter-spacing: 0.01em; text-transform: uppercase; }
+.slotName:is(a) { display: inline-flex; min-height: 44px; align-items: center; }
+.slotName:is(a):hover { color: var(--color-signal-red); }
+.slotTeam { display: block; margin-top: -8px; padding-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-jetbrains-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); }
+.slotTime { font-family: var(--font-jetbrains-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.slot:first-child .slotTime { font-weight: 700; color: var(--color-signal-amber); }
 @media (min-width: 640px) {
-  .slots { grid-template-columns: 1fr 1fr; gap: 6px 20px; padding-bottom: 22px; }
-  .slot:nth-child(even) { transform: translateY(22px); }
+  .slots { grid-template-columns: 1fr 1fr; gap: 4px 24px; padding-bottom: 14px; }
+  .slot:nth-child(even) { transform: translateY(14px); }
 }
 
-.pager { display: grid; border-top: 1px solid var(--color-line); }
-.pager a { display: block; padding: 24px var(--page-gutter); font-size: 14px; color: var(--color-text-secondary); }
+.pager { display: grid; gap: 1px; border-top: 1px solid var(--color-line); background: var(--color-line); }
+.pager a { display: block; padding: 20px var(--page-gutter); background: var(--color-bg-primary); font-family: var(--font-jetbrains-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-muted); transition: background 160ms; }
 .pager a:hover { background: var(--color-bg-secondary); }
-.pager b { display: block; margin-top: 2px; font-family: var(--font-antonio); font-size: 26px; line-height: 1.2; color: var(--color-text-primary); }
+.pager b { display: block; margin-top: 6px; font-family: var(--font-antonio); font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: 0.01em; color: var(--color-text-primary); }
 .pager .following { text-align: right; }
-@media (min-width: 640px) { .pager { grid-template-columns: 1fr 1fr; } .pager .following { grid-column: 2; } }
+@media (min-width: 640px) { .pager { grid-template-columns: 1fr 1fr; } .pager a:only-child { grid-column: 1 / -1; } }

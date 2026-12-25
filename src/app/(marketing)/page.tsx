@@ -18,7 +18,7 @@ import {
   getSprintResults,
 } from "@/lib/api/jolpica";
 import { getStartingGrid, getRecentRace, type RecentRace } from "@/lib/api/weekend";
-import { DRIVER_LIST, TEAMS, getNextEvent, getApiRound } from "@/lib/constants";
+import { DRIVER_LIST, TEAM_LIST, TEAMS, getNextEvent, getApiRound } from "@/lib/constants";
 import { constructorLabel, mapConstructorToTeamId } from "@/lib/constructor-map";
 import type { WeekendInfo } from "@/components/home/hero";
 import { createPageMetadata, ROOT_TITLE } from "@/lib/seo/metadata";
@@ -144,6 +144,7 @@ export default async function Home() {
         standingsSeason={shown}
         outline={nextCircuit ? outlinePath(outlines[nextCircuit.id]) : null}
         cars={cars}
+        entry={{ drivers: DRIVER_LIST.length, teams: TEAM_LIST.length }}
       />
       <div className="space-y-0">
         <SeasonArchiveSection />

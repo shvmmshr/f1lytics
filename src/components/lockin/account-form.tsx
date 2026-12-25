@@ -43,6 +43,7 @@ export function AccountForm({ displayName, newsletterOptIn }: { displayName: str
 
   return (
     <form onSubmit={save} className={`${styles.panel} ${styles.form}`}>
+      <div className={styles.panelHead}><h2>Profile</h2><span>Shown on leaderboards</span></div>
       <label className={styles.field}>
         Display name
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} required autoComplete="nickname" aria-describedby="display-name-help" className={styles.input} />
@@ -52,9 +53,9 @@ export function AccountForm({ displayName, newsletterOptIn }: { displayName: str
         <input type="checkbox" checked={opt} onChange={(e) => setOpt(e.target.checked)} />
         <span>Email me a race weekend briefing and Lock In reminders.</span>
       </label>
-      <div className="flex flex-wrap gap-3">
+      <div className={styles.actions}>
         <button type="submit" disabled={state.kind === "busy"} className={styles.primary}>{state.kind === "busy" ? "One moment" : "Save changes"}</button>
-        <button type="button" onClick={signOut} disabled={state.kind === "busy"} className={styles.secondary} style={{ minHeight: 52 }}>Sign out</button>
+        <button type="button" onClick={signOut} disabled={state.kind === "busy"} className={`${styles.secondary} ${styles.tall}`}>Sign out</button>
       </div>
       <p className={styles.formStatus} data-error={state.kind === "error"} role="status">{state.kind === "saved" ? "Saved." : state.kind === "error" ? state.message : ""}</p>
     </form>

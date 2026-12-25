@@ -17,7 +17,7 @@ export function ShareActions({ url, text }: { url: string; text: string }) {
   };
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
+      <div className={styles.actions}>
         <button type="button" onClick={share} className={styles.secondary}>Share</button>
         <button type="button" onClick={copy} className={styles.secondary}>Copy link</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`} target="_blank" rel="noopener noreferrer" className={styles.secondary}>WhatsApp</a>

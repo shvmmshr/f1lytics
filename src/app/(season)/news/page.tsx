@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { NewsStories } from "@/components/news/news-stories";
 import { fetchAllNews, scoreImportance, type NewsItem } from "@/lib/api/news";
 import { PageTransition } from "@/components/layout/page-transition";
-import { F1, Grid as BroadcastGrid } from "@/components/shared/broadcast";
+import { F1, Mono, Grid as BroadcastGrid } from "@/components/shared/broadcast";
 import { NewsImage } from "@/components/shared/news-image";
 import { JsonLd } from "@/components/shared/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -27,13 +27,23 @@ function timeAgo(iso: string): string {
 }
 
 function SourceLine({ item }: { item: NewsItem }) {
+  const sources = (item.corroboration ?? 0) + 1;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="font-medium text-text-primary">{item.source}</span>
-      <span className="text-text-secondary">{timeAgo(item.publishedAt)}</span>
-      {(item.corroboration ?? 0) > 0 && (
-        <span className="text-signal-amber">{(item.corroboration ?? 0) + 1} sources</span>
-      )}
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase">
+      <span className="tracking-[0.2em] text-signal-red">{item.source}</span>
+      <span className="tracking-[0.14em] text-text-muted"><span aria-hidden>· </span>{timeAgo(item.publishedAt)}</span>
+      {sources > 1 && <span className="tracking-[0.14em] text-signal-amber"><span aria-hidden>· </span>{sources} sources</span>}
+    </div>
+  );
+}
+
+/** The desk's section head: a red mono title, a hairline, then the facts about the list. */
+function SectionHead({ title, meta }: { title: string; meta: string }) {
+  return (
+    <div className="mb-5 flex flex-col items-start gap-2 border-b border-line pb-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
+      <Mono as="h2" className="m-0 shrink-0 text-[11px] font-bold uppercase tracking-[0.24em] text-signal-red">{title}</Mono>
+      <span aria-hidden className="hidden h-px w-10 shrink-0 bg-line sm:block" />
+      <Mono className="min-w-0 text-[11px] uppercase leading-relaxed tracking-[0.16em] text-text-muted">{meta}</Mono>
     </div>
   );
 }
@@ -57,6 +67,8 @@ export default async function NewsPage() {
   const topSide = ranked.slice(1, 5);
   const topUrls = new Set([featured, ...topSide].filter(Boolean).map((i) => i!.url));
   const rest = items.filter((i) => !topUrls.has(i.url));
+  const publishers = new Set(items.map((item) => item.source)).size;
+  const topCount = featured ? 1 + topSide.length : 0;
 
   return (
     <PageTransition>
@@ -74,11 +86,19 @@ export default async function NewsPage() {
         <BroadcastGrid color={F1.line} size={48} opacity={0.18} />
 
         {/* Header */}
-        <PageHeader title="News" description="Formula 1 headlines from five newsrooms, refreshed every 15 minutes." />
+        <PageHeader
+          title="News"
+          label="Paddock feed"
+          meta={items.length > 0 ? `${items.length} headlines · ${publishers} ${publishers === 1 ? "newsroom" : "newsrooms"} reporting · Updated every 15 min` : "Updated every 15 min"}
+          description="Formula 1 headlines from five newsrooms, refreshed every 15 minutes."
+        />
 
         {items.length === 0 ? (
           <div className="relative" style={{ padding: "32px clamp(16px, 4vw, 32px)" }}>
-            <p className="text-text-secondary">The news feeds are not responding. Try again in a few minutes.</p>
+            <div className="border border-line bg-bg-secondary px-5 py-6">
+              <Mono className="block text-[11px] uppercase tracking-[0.2em] text-signal-red">Feed offline</Mono>
+              <p className="mt-2 text-text-secondary">The news feeds are not responding. Try again in a few minutes.</p>
+            </div>
           </div>
         ) : (
           <>
@@ -88,7 +108,7 @@ export default async function NewsPage() {
                 className="relative"
                 style={{ padding: "32px clamp(16px, 4vw, 32px) 40px", borderBottom: `1px solid ${F1.line}` }}
               >
-                <h2 className="mb-5 font-display text-4xl font-bold">Top stories</h2>
+                <SectionHead title="Top stories" meta={`${topCount} ranked · Big decisions · Multi-source headlines`} />
 
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
                   {/* Featured story */}
@@ -99,6 +119,7 @@ export default async function NewsPage() {
                     className="group relative block"
                     style={{
                       border: `1px solid ${F1.line}`,
+                      borderTop: `3px solid ${F1.red}`,
                       background: F1.bg2,
                       textDecoration: "none",
                       color: F1.fg,
@@ -122,15 +143,18 @@ export default async function NewsPage() {
                         />
                       </div>
                     )}
-                    <div style={{ padding: "20px 24px 24px" }}>
-                      <SourceLine item={featured} />
+                    <div style={{ padding: "20px clamp(16px, 3vw, 24px) 24px" }}>
+                      <div className="flex items-start gap-4">
+                        <Mono aria-hidden className="shrink-0 text-lg font-bold leading-none text-signal-red">01</Mono>
+                        <SourceLine item={featured} />
+                      </div>
                       <div
                         className="font-display"
                         style={{
                           marginTop: 10,
-                          fontSize: "clamp(22px, 2.4vw, 30px)",
+                          fontSize: "clamp(24px, 2.8vw, 36px)",
                           fontWeight: 700,
-                          lineHeight: 1.12,
+                          lineHeight: 1.08,
                           letterSpacing: "-0.02em",
                         }}
                       >
@@ -153,7 +177,7 @@ export default async function NewsPage() {
                   </a>
 
                   {/* Ranked side headlines */}
-                  <div className="flex flex-col" style={{ border: `1px solid ${F1.line}` }}>
+                  <div className="flex flex-col" style={{ border: `1px solid ${F1.line}`, background: F1.bg2 }}>
                     {topSide.map((item, i) => (
                       <a
                         key={item.url}
@@ -170,6 +194,9 @@ export default async function NewsPage() {
                           flex: 1,
                         }}
                       >
+                        <Mono aria-hidden className="shrink-0 pt-0.5 text-lg font-bold leading-none text-text-faint">
+                          {String(i + 2).padStart(2, "0")}
+                        </Mono>
                         <div className="min-w-0">
                           <SourceLine item={item} />
                           <div
@@ -194,8 +221,7 @@ export default async function NewsPage() {
 
             {/* ALL STORIES — chronological, breathing room */}
             <div className="relative" style={{ padding: "32px clamp(16px, 4vw, 32px)" }}>
-              <h2 className="mb-1 font-display text-4xl font-bold">All stories</h2>
-              <p className="mb-5 text-sm text-text-secondary">From BBC Sport, Motorsport.com, Autosport, The Race and PlanetF1, newest first.</p>
+              <SectionHead title="All stories" meta={`${rest.length} newest first · BBC Sport · Motorsport.com · Autosport · The Race · PlanetF1`} />
               <NewsStories items={rest.map((item) => ({ title: item.title, url: item.url, imageUrl: item.imageUrl, source: item.source, timeLabel: timeAgo(item.publishedAt), corroboration: item.corroboration ?? 0 }))} />
             </div>
           </>

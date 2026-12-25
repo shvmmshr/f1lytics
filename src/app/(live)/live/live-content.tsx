@@ -253,8 +253,8 @@ function ReviewLastRace({ sessionKey }: { sessionKey: Promise<number | null> }) 
   if (key === null) return null;
   return (
     <div className="mt-8 border-t border-line pt-6">
-      <p className="text-sm text-text-secondary">While you wait, look back at the timing screen from the last race.</p>
-      <Link href={`/live?replay=${key}`} className="mt-4 inline-flex min-h-12 items-center bg-signal-red px-6 font-semibold text-bg-ink hover:bg-text-primary">Review the last race</Link>
+      <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-text-muted">While you wait, look back at the timing screen from the last race.</p>
+      <Link href={`/live?replay=${key}`} className="mt-4 inline-flex min-h-12 items-center gap-2.5 bg-signal-red px-6 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-bg-ink hover:bg-text-primary"><span aria-hidden>▶</span>Review the last race</Link>
     </div>
   );
 }
@@ -893,19 +893,31 @@ function RaceControlFeed({
 function IdleView({ lastRaceSessionKey }: { lastRaceSessionKey: Promise<number | null> }) {
   const event = useMemo(() => getNextEvent(), []);
   const nextRace = event?.circuit;
+  const round = nextRace && getRoundNumber(nextRace);
   return (
-    <div className="px-[var(--page-gutter)] py-14 sm:py-20">
-      <div className="max-w-3xl">
-        <h2 className="font-display text-[clamp(48px,8vw,96px)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">Off air</h2>
+    <div className="px-[var(--page-gutter)] py-10 sm:py-16">
+      <div className="relative mx-auto max-w-3xl border border-line bg-bg-secondary px-4 py-9 text-center sm:px-10 sm:py-12">
+        <Brackets color={F1.red} size={14} weight={2} />
+        <div className="mb-5 flex items-center justify-center gap-3">
+          <LiveDot size={10} pulse={false} />
+          <Mono className="text-[11px] font-bold uppercase tracking-[0.24em] text-signal-red">Standby · No active session</Mono>
+        </div>
+        <h2 className="m-0 font-display text-[clamp(56px,10vw,112px)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">Off-air<span className="text-signal-red">.</span></h2>
         {nextRace && event && (
           <>
-            <p className="mt-5 max-w-[48ch] text-lg leading-relaxed text-text-secondary">
-              No session is running. Timing returns for round {getRoundNumber(nextRace)} at {nextRace.name}.
-            </p>
-            <div className="mt-8 max-w-md">
+            <div className="mx-auto mt-7 max-w-md border-t border-line pt-6">
+              <Mono className="block text-[11px] uppercase tracking-[0.2em] text-text-muted">
+                Next · {nextRace.country}{round !== undefined && ` · Round ${String(round).padStart(2, "0")}`}
+              </Mono>
+              <div className="mt-2 font-display text-3xl font-semibold uppercase leading-none tracking-[-0.02em] sm:text-4xl">{nextRace.name}</div>
+              <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+                No session is running. Timing returns for round {getRoundNumber(nextRace)} at {nextRace.name}.
+              </p>
+            </div>
+            <div className="mx-auto mt-6 max-w-md border border-line bg-bg-primary pt-3.5">
               <CountdownTimer
                 targetDate={new Date(`${event.eventDate}T${event.eventTime}`)}
-                label={event.eventType === "sprint" ? "Until the sprint" : "Until the race"}
+                label={event.eventType === "sprint" ? "SPRINT COVERAGE BEGINS IN" : "RACE COVERAGE BEGINS IN"}
               />
             </div>
           </>

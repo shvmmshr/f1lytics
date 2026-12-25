@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import styles from "@/components/lockin/game.module.css";
+import { GameHeader } from "@/components/lockin/game-header";
 import { ComingSoon } from "@/components/lockin/coming-soon";
 import { SignInForm } from "@/components/lockin/sign-in-form";
 import { env } from "@/lib/env";
@@ -24,12 +25,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (user) redirect(target);
 
   return (
-    <div className={`${styles.shell} grid items-start gap-12 lg:grid-cols-[1.1fr_1fr]`}>
-      <div>
-        <h1 className={styles.title}>Make your calls count</h1>
-        <p className={styles.lede}>Sign in to enter your card, join leagues and climb the season leaderboard. There is no password to remember, and the calls you have already made stay on this device.</p>
+    <div className={styles.shell}>
+      <GameHeader label="Sign in" meta={`${[env.googleEnabled && "Google", env.magicLinkEnabled && "Email link"].filter(Boolean).join(" · ") || "Being set up"} · no password · free`} title="Make your calls count">
+        Sign in to enter your card, join leagues and climb the season leaderboard. There is no password to remember, and the calls you have already made stay on this device.
+      </GameHeader>
+      <div className="mt-7 max-w-xl">
+        <SignInForm googleEnabled={env.googleEnabled} magicLinkEnabled={env.magicLinkEnabled} next={target} />
       </div>
-      <SignInForm googleEnabled={env.googleEnabled} magicLinkEnabled={env.magicLinkEnabled} next={target} />
     </div>
   );
 }

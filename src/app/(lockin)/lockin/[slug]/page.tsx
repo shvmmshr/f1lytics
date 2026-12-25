@@ -90,7 +90,7 @@ export default async function LockInRoundPage({ params }: Props) {
         {state === "locked" && <LightsOut startsAtMs={round.raceEndsAtMs - SESSION_DURATIONS_MS.race} />}
       </RoundHeader>
 
-      <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1.25fr_1fr]">
+      <div className={`${styles.split} mt-7`}>
         {picks && profile ? (
           <section aria-label="Your card">
             <PicksCard
@@ -103,29 +103,30 @@ export default async function LockInRoundPage({ params }: Props) {
               rank={score?.rank ?? null}
               players={score?.players ?? null}
             />
-            <h2 className={`${styles.h2} mb-4 mt-8`}>Show your friends</h2>
+            <h2 className={`${styles.h2} mb-5 mt-8`}>Show your friends</h2>
             <ShareActions url={`${SITE_URL}/lockin/c/${picks.shareId}`} text={score ? `I scored ${score.points} on Lock In for the ${round.fullName}.` : `My Lock In calls for the ${round.fullName}.`} />
           </section>
         ) : (
           <section className={styles.panel}>
-            <h2 className={styles.h2}>{user ? "You sat this one out" : "Were you in this round?"}</h2>
+            <p className={styles.panelHead}><span>Your card</span><span>{user ? "No entry" : "Signed out"}</span></p>
+            <h2 className={styles.panelTitle}>{user ? "You sat this one out" : "Were you in this round?"}</h2>
             <p className="mt-3 leading-relaxed text-text-secondary">{user ? "No card was locked in before the deadline." : "Sign in to see the card you locked in."}{open && ` The ${open.fullName} is open now.`}</p>
-            <div className="flex flex-wrap gap-3">
+            <div className={styles.actions}>
               {openRoundLink}
-              {!user && <Link href={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} className={`${styles.secondary} mt-6`} style={{ minHeight: 52 }}>Sign in</Link>}
+              {!user && <Link href={`/lockin/sign-in?next=${encodeURIComponent(`/lockin/${round.slug}`)}`} className={`${styles.secondary} ${styles.tall} mt-6`}>Sign in</Link>}
             </div>
           </section>
         )}
 
-        <div className="grid gap-12">
+        <div className="grid gap-10">
           {result && hasOutcome(result) && <OfficialResult result={result} raceDate={round.raceDate} isSprint={round.isSprint} />}
           {state === "settled" && (
             <section aria-labelledby="round-board-heading">
-              <h2 id="round-board-heading" className={`${styles.h2} mb-4`}>Who called it</h2>
+              <h2 id="round-board-heading" className={`${styles.h2} mb-5`}>Who called it</h2>
               <LeaderboardTable rows={toLeaderboardRows(leaderboard)} caption={`Scores for the ${round.fullName}`} highlightUserId={user?.id} ownRow={ownRow} emptyText="Nobody locked in for this round." />
             </section>
           )}
-          {state === "settling" && <p className="leading-relaxed text-text-secondary">Official results are usually out within a few hours of the flag. Scores appear here as soon as they are.</p>}
+          {state === "settling" && <p className={styles.strip}><span className={styles.label}>Awaiting result</span><span>Official results are usually out within a few hours of the flag. Scores appear here as soon as they are.</span></p>}
         </div>
       </div>
     </div>

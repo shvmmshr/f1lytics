@@ -6,6 +6,7 @@ import { TireStrategyViz } from "@/components/charts/tire-strategy-viz";
 import { PageTransition } from "@/components/layout/page-transition";
 import { LockInPanel } from "@/components/lockin/lockin-panel";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/shared/breadcrumbs";
+import { Brackets, F1, Grid, Mono, PosPill, SectionHeader } from "@/components/shared/broadcast";
 import { DataNotice } from "@/components/shared/data-notice";
 import { JsonLd } from "@/components/shared/json-ld";
 import { SessionSchedule } from "@/components/shared/session-schedule";
@@ -18,7 +19,7 @@ import { getStartingGrid, type StartingGrid } from "@/lib/api/weekend";
 import { getCircuitFacts } from "@/lib/circuits/facts";
 import { CIRCUIT_GUIDES } from "@/lib/circuits/guides";
 import { matchingCircuitRace } from "@/lib/circuits/weekend";
-import { getApiRound, getCircuitBySlug, getCircuits, getDrivers, getRoundNumber, getTeams, type Circuit } from "@/lib/constants";
+import { formatRound, getApiRound, getCircuitBySlug, getCircuits, getDrivers, getTeams, type Circuit } from "@/lib/constants";
 import { getWeekendSchedule } from "@/lib/constants/sessions";
 import { constructorLabel, mapConstructorToTeamId, teamColorForName } from "@/lib/constructor-map";
 import { driverProfileHref, jolpicaDriverCode } from "@/lib/driver-map";
@@ -29,8 +30,6 @@ import { breadcrumbSchema, raceSchema } from "@/lib/seo/schema";
 import { Podium } from "./podium";
 import { ResultsTable } from "./results-table";
 import styles from "./race.module.css";
-
-const TEXT_LINK = "inline-flex min-h-11 items-center underline decoration-signal-red decoration-2 underline-offset-[6px] hover:decoration-current";
 
 const GRID_NOTES: Record<StartingGrid["status"], string> = {
   "qualifying-preview": "This is the qualifying order. Penalties have not been applied yet.",
@@ -237,31 +236,54 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
   const lastPodium = lastEdition && !hasRun ? await archivedPodium(lastEdition) : [];
   const cars = getDrivers(season).map((driver) => ({ code: driver.abbreviation, color: getTeams(season)[driver.teamId].color }));
 
+  const corners = (
+    <dl className={styles.turns}>
+      {guide.sections.map(([turns, name]) => (
+        <div key={turns}><dt>{turns.replaceAll("–", " to ")}</dt><dd>{name}</dd></div>
+      ))}
+    </dl>
+  );
+
   const aboutTheWeekend = (
-    <section className={styles.section} aria-labelledby="weekend-heading">
-      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-20">
+    <section className={styles.section} aria-label={hasRun ? "The circuit and the session times" : "The weekend ahead"}>
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8">
         {weekendSchedule && (
-          <div className="lg:order-2">
-            <h2 className={styles.heading}>{hasRun ? "Session times" : "Schedule"}</h2>
-            <div className="mt-6"><SessionSchedule schedule={weekendSchedule} showTitle={false} /></div>
+          <div className="min-w-0 lg:order-2">
+            <SectionHeader label={hasRun ? "Session times" : "Weekend schedule"} right={<span className={styles.label}>{circuit.isSprint ? "Sprint weekend" : "Grand Prix weekend"}</span>} />
+            <SessionSchedule schedule={weekendSchedule} showTitle={false} />
           </div>
         )}
-        <div>
-          <h2 id="weekend-heading" className={styles.heading}>{hasRun ? "How this circuit races" : "What to watch for"}</h2>
-          <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-text-secondary">{guide.racing}</p>
-          <dl className="mt-8 border-t border-line">
-            {guide.sections.map(([turns, name]) => (
-              <div key={turns} className="grid grid-cols-[88px_1fr] gap-4 border-b border-line py-3"><dt className="text-text-muted">{turns.replaceAll("–", " to ")}</dt><dd>{name}</dd></div>
-            ))}
-          </dl>
-          <p className="mt-4"><Link href={seasonPath(season, `/circuits/${circuit.slug}`)} className={TEXT_LINK}>Corner guide to {circuit.name}</Link></p>
-          {lastPodium.length === 3 && (
-            <div className="mt-10">
-              <h3 className="font-display text-2xl font-bold">Last time here</h3>
-              <p className="mt-2 max-w-[58ch] leading-relaxed text-text-secondary">{lastPodium[0].Driver.givenName} {lastPodium[0].Driver.familyName} won in {ARCHIVE_SEASON} for {constructorLabel(lastPodium[0].Constructor, ARCHIVE_SEASON)}. {lastPodium[1].Driver.familyName} was second and {lastPodium[2].Driver.familyName} third.</p>
+        <div className="min-w-0">
+          <SectionHeader label={hasRun ? "How this circuit races" : "What to watch for"} right={<span className={styles.label}>{guide.kind}</span>} />
+          <div className={styles.panel}>
+            <p className={styles.panelBody}>{guide.racing}</p>
+            {corners}
+            <p className={styles.panelFoot}><Link href={seasonPath(season, `/circuits/${circuit.slug}`)} className={styles.link}>Corner guide to {circuit.name} →</Link></p>
+          </div>
+          {lastEdition && (
+            <div className={styles.panel}>
+              {lastPodium.length === 3 && (
+                <>
+                  <div className={styles.panelHead}>
+                    <Mono as="h3" className={styles.label}>Last time here</Mono>
+                    <span className={styles.label}>{ARCHIVE_SEASON} podium</span>
+                  </div>
+                  <ol className={styles.last}>
+                    {lastPodium.map((result) => (
+                      <li key={result.Driver.driverId} style={{ "--team": teamColorForName(result.Constructor.name, "#84848F") } as React.CSSProperties}>
+                        <PosPill pos={Number(result.position)} size="sm" />
+                        <span className="min-w-0">
+                          <b>{result.Driver.givenName} {result.Driver.familyName}</b>
+                          <span className={styles.label}>{constructorLabel(result.Constructor, ARCHIVE_SEASON)}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+              <p className={lastPodium.length === 3 ? styles.panelFoot : "px-4"}><Link href={seasonPath(ARCHIVE_SEASON, `/races/${lastEdition.slug}`)} className={styles.link}>Full {ARCHIVE_SEASON} result →</Link></p>
             </div>
           )}
-          {lastEdition && <p className="mt-2"><Link href={seasonPath(ARCHIVE_SEASON, `/races/${lastEdition.slug}`)} className={TEXT_LINK}>Full {ARCHIVE_SEASON} result</Link></p>}
         </div>
       </div>
     </section>
@@ -271,51 +293,71 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
     <PageTransition>
       <JsonLd data={[breadcrumbSchema(breadcrumbs), raceSchema(circuit, raceDescription)]} />
       <header className={`${styles.hero} ${hasRun ? styles.compact : ""}`} data-stage={hasRun || circuit.cancelled ? undefined : ""}>
-        <Breadcrumbs items={breadcrumbs} />
-        <h1 className={`${styles.title} mt-5`}>{circuit.fullName}</h1>
-        {circuit.cancelled ? (
-          <>
-            <p className={styles.meta}><strong className="text-signal-red">Cancelled.</strong> This race did not take place in {season}, so there is no result. It was due at {circuit.name}, {circuit.city}.</p>
-            <p className="mt-4"><Link href={seasonPath(season, `/circuits/${circuit.slug}`)} className={TEXT_LINK}>Corner guide to {circuit.name}</Link></p>
-          </>
-        ) : (
-          <p className={styles.meta}>Round {getRoundNumber(circuit)}, {raceDay.format(raceDate)}. {facts.raceLaps} laps of {circuit.name}, {circuit.city}.{circuit.isSprint && <span className="text-signal-amber"> A sprint weekend.</span>}</p>
-        )}
-        {!circuit.cancelled && season === CURRENT_SEASON && <div className="mt-6 max-w-xl"><LockInPanel raceDate={circuit.raceDate} slug={circuit.slug} /></div>}
+        <div className={styles.heroMain}>
+          <div className={styles.eyebrow}>
+            <span className={styles.round}>{circuit.cancelled ? "Cancelled" : `Round ${formatRound(circuit)}`}</span>
+            <span aria-hidden className={styles.rule} />
+            <Breadcrumbs items={breadcrumbs} />
+          </div>
+          <h1 className={styles.title}>{circuit.fullName}<i aria-hidden>.</i></h1>
+          {circuit.cancelled ? (
+            <>
+              <p className={styles.facts}><span>{circuit.name}</span><span aria-hidden>·</span><span>{circuit.city}, {circuit.country}</span><span aria-hidden>·</span><span>No {season} result</span></p>
+              <p className={styles.meta}><strong className="text-signal-red">Cancelled.</strong> This race did not take place in {season}, so there is no result. It was due at {circuit.name}, {circuit.city}.</p>
+              <p className="mt-2"><Link href={seasonPath(season, `/circuits/${circuit.slug}`)} className={styles.link}>Corner guide to {circuit.name} →</Link></p>
+            </>
+          ) : (
+            <p className={styles.facts}>
+              <span>{circuit.name}</span><span aria-hidden>·</span>
+              <span>{circuit.city}, {circuit.country}</span><span aria-hidden>·</span>
+              <time dateTime={circuit.raceDate}>{raceDay.format(raceDate)}</time><span aria-hidden>·</span>
+              <span>{facts.raceLaps} laps</span>
+              {circuit.isSprint && <span className={`${styles.chip} ${styles.sprint}`}>Sprint weekend</span>}
+            </p>
+          )}
+          {!circuit.cancelled && season === CURRENT_SEASON && <div className="mt-6 max-w-xl"><LockInPanel raceDate={circuit.raceDate} slug={circuit.slug} /></div>}
+        </div>
         {!hasRun && !circuit.cancelled && (
-          <>
-            <TrackStage venue={circuit.id} cars={cars} className={styles.stage} />
-            <p className="mt-6 text-sm text-text-muted">The laps shown are an animation, not timing data.</p>
-          </>
+          <div className={styles.stageFrame}>
+            <Brackets color={F1.fg3} />
+            <div className={styles.stageBox}>
+              <Grid opacity={0.35} />
+              <TrackStage venue={circuit.id} cars={cars} className={styles.stage} />
+            </div>
+            <p className={styles.stageNote}>
+              <span className={styles.label}>{circuit.length.toFixed(3)} km · {circuit.turns} corners</span>
+              <span className={styles.label}>The laps shown are an animation, not timing data</span>
+            </p>
+          </div>
         )}
       </header>
 
       {sortedResults.length >= 3 && <Podium results={sortedResults} season={season} />}
       {raceState === "completed" && sortedResults.length === 0 && <div className="px-[var(--page-gutter)]"><DataNotice unavailable>Race results are not available yet. Try again shortly.</DataNotice></div>}
       {sortedResults.length > 0 && (
-        <nav aria-label="Race page sections" className="flex flex-wrap gap-x-7 px-[var(--page-gutter)] pb-6">
-          <a className={TEXT_LINK} href="#race-results">Race result</a>
-          {sprintRows.length > 0 && <a className={TEXT_LINK} href="#sprint-results">Sprint result</a>}
-          {stints.length > 0 && <a className={TEXT_LINK} href="#tyre-strategy">Tyre strategy</a>}
-          {laps.length > 0 && <a className={TEXT_LINK} href="#lap-times">Lap times</a>}
+        <nav aria-label="Race page sections" className={styles.jump}>
+          <a href="#race-results">Race result</a>
+          {sprintRows.length > 0 && <a href="#sprint-results">Sprint result</a>}
+          {stints.length > 0 && <a href="#tyre-strategy">Tyre strategy</a>}
+          {laps.length > 0 && <a href="#lap-times">Lap times</a>}
         </nav>
       )}
 
       {sortedResults.length === 0 && startingGrid && startingGrid.rows.length > 0 && (
-        <section id="starting-grid" className={styles.section} aria-labelledby="grid-heading">
-          <h2 id="grid-heading" className={styles.heading}>{startingGrid.status === "qualifying-preview" ? "Provisional grid" : "Starting grid"}</h2>
-          <p className="mt-3 text-text-secondary">{GRID_NOTES[startingGrid.status]}</p>
+        <section id="starting-grid" className={styles.section} aria-label="Starting grid">
+          <SectionHeader label={startingGrid.status === "qualifying-preview" ? "Provisional grid" : "Starting grid"} right={<span className={styles.label}>{startingGrid.rows.length} cars</span>} />
+          <p className={styles.note}>{GRID_NOTES[startingGrid.status]}</p>
           <ol className={styles.slots}>
             {startingGrid.rows.map((row) => {
               const href = driverProfileHref({ familyName: row.familyName }, season);
               return (
                 <li key={`${row.position}-${row.driverName}`} className={styles.slot} style={{ "--team": row.teamColor } as React.CSSProperties}>
-                  <b>{row.position}</b>
+                  <PosPill pos={row.position} />
                   <span className="min-w-0">
-                    {href ? <Link href={href} className="inline-flex min-h-11 items-center font-semibold hover:underline">{row.driverName}</Link> : <span className="font-semibold">{row.driverName}</span>}
-                    <span className="-mt-2 block truncate pb-1 text-sm text-text-muted">{row.teamName}</span>
+                    {href ? <Link href={href} className={styles.slotName}>{row.driverName}</Link> : <span className={`${styles.slotName} block pb-2 pt-1`}>{row.driverName}</span>}
+                    <span className={styles.slotTeam}>{row.teamName}</span>
                   </span>
-                  <span className="tabular-nums text-text-secondary">{row.time ?? "—"}</span>
+                  <span className={styles.slotTime}>{row.time ?? "No time"}</span>
                 </li>
               );
             })}
@@ -326,37 +368,37 @@ export async function RaceView({ slug, season }: { slug: string; season: Season 
       {!hasRun && !circuit.cancelled && aboutTheWeekend}
 
       {sortedResults.length > 0 && (
-        <section id="race-results" className={styles.section} aria-labelledby="results-heading">
-          <h2 id="results-heading" className={styles.heading}>Race result</h2>
+        <section id="race-results" className={styles.section} aria-label="Race result">
+          <SectionHeader label="Race result" right={<span className={styles.label}>{sortedResults.length} cars · {sortedResults[0].laps} laps</span>} />
           <ResultsTable caption={`${season} ${circuit.fullName} race result`} results={sortedResults} season={season} />
         </section>
       )}
 
       {sprintRows.length > 0 && (
-        <section id="sprint-results" className={styles.section} aria-labelledby="sprint-heading">
-          <h2 id="sprint-heading" className={styles.heading}>Sprint result</h2>
+        <section id="sprint-results" className={styles.section} aria-label="Sprint result">
+          <SectionHeader label="Sprint result" accent={F1.amber} right={<span className={styles.label}>{sprintRows.length} cars · {sprintRows[0].laps} laps</span>} />
           <ResultsTable caption={`${season} ${circuit.fullName} sprint result`} results={sprintRows} season={season} />
         </section>
       )}
 
       {hasRun && (
         <>
-          <section id="tyre-strategy" className={styles.section} aria-labelledby="strategy-heading">
-            <h2 id="strategy-heading" className={styles.heading}>Tyre strategy</h2>
-            <p className="mb-8 mt-3 max-w-[58ch] text-text-secondary">{stints.length > 0 ? `${results.length > 0 ? "Drivers in finishing order. " : ""}Each block is one set of tyres, with the number of laps it was used for.` : "Tyre data is not available for this race at the moment."}</p>
+          <section id="tyre-strategy" className={styles.section} aria-label="Tyre strategy">
+            <SectionHeader label="Tyre strategy" right={stints.length > 0 ? <span className={styles.label}>{stints.length} stints</span> : undefined} />
+            <p className={styles.note}>{stints.length > 0 ? `${results.length > 0 ? "Drivers in finishing order. " : ""}Each block is one set of tyres, with the number of laps it was used for.` : "Tyre data is not available for this race at the moment."}</p>
             {stints.length > 0 && <TireStrategyViz stints={stints} drivers={chartDrivers} />}
           </section>
-          <section id="lap-times" className={styles.section} aria-labelledby="laps-heading">
-            <h2 id="laps-heading" className={`${styles.heading} mb-8`}>Lap times</h2>
-            {laps.length > 0 ? <LapTimeChart model={buildLapChart(laps, chartDrivers, raceControl)} /> : <p className="text-text-secondary">Lap times are not available for this race at the moment.</p>}
+          <section id="lap-times" className={styles.section} aria-label="Lap times">
+            <SectionHeader label="Lap times" right={laps.length > 0 ? <span className={styles.label}>{laps.length} laps recorded</span> : undefined} />
+            {laps.length > 0 ? <LapTimeChart model={buildLapChart(laps, chartDrivers, raceControl)} /> : <p className={styles.note}>Lap times are not available for this race at the moment.</p>}
           </section>
           {aboutTheWeekend}
         </>
       )}
 
       <nav aria-label="Race navigation" className={styles.pager}>
-        {previousRace && <Link href={seasonPath(season, `/races/${previousRace.slug}`)}>Previous race<b>{previousRace.fullName}</b></Link>}
-        {nextRace && <Link href={seasonPath(season, `/races/${nextRace.slug}`)} className={styles.following}>Next race<b>{nextRace.fullName}</b></Link>}
+        {previousRace && <Link href={seasonPath(season, `/races/${previousRace.slug}`)}>← Previous race<b>{previousRace.fullName}</b></Link>}
+        {nextRace && <Link href={seasonPath(season, `/races/${nextRace.slug}`)} className={styles.following}>Next race →<b>{nextRace.fullName}</b></Link>}
       </nav>
       {!circuit.cancelled && <div className="border-t border-line px-[var(--page-gutter)] py-2"><DataNotice>Race classifications come from Jolpica; lap times and tyre data come from OpenF1. The sources can update at different times.</DataNotice></div>}
     </PageTransition>

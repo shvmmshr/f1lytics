@@ -45,7 +45,7 @@ describe("winter: 2027 pages showing 2026 numbers", () => {
     expect(html).toContain("https://f1lytics.com/2026/drivers/esteban-ocon");
     expect(html).not.toContain("https://f1lytics.com/drivers/esteban-ocon");
     expect(html).toContain('href="/drivers/max-verstappen"');
-    expect(html).toContain("2026 world champion");
+    expect(html).toContain("2026 World Champion");
   });
   it("points unknown entrants in the archive table at the archive page", async () => {
     const html = renderToStaticMarkup(await StandingsView({ season: 2026 }));

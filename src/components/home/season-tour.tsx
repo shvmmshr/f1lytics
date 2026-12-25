@@ -117,20 +117,22 @@ export function SeasonTour({ season, stops, cars }: { season: number; stops: Tou
         <canvas ref={canvas} className={styles.tourCanvas} aria-hidden />
         <div className={styles.tourCopy}>
           <div key={stop.slug} className={styles.tourIn}>
-            <p className={styles.tourRound}>Round {stop.round} of {stops.length}, {stop.date}</p>
+            <p className={styles.tourRound}><b>Round {String(stop.round).padStart(2, "0")} of {stops.length}</b> · {stop.date}</p>
             <h2 className={styles.tourName}>{stop.place}</h2>
-            <p className={styles.tourFacts}>
+            <p className={styles.tourCircuit}>
               <span>{stop.circuit}</span>
-              <span>{stop.lengthKm} km</span>
-              <span>{stop.corners} corners</span>
-              <span>{stop.laps} laps</span>
               {stop.isSprint && <span className={styles.tourNote}>Sprint weekend</span>}
               {stop.note && <span className={styles.tourNote}>{stop.note}</span>}
             </p>
+            <dl className={styles.tourFacts}>
+              <div><dt>Length</dt><dd>{stop.lengthKm}<small>km</small></dd></div>
+              <div><dt>Corners</dt><dd>{stop.corners}</dd></div>
+              <div><dt>Laps</dt><dd>{stop.laps}</dd></div>
+            </dl>
           </div>
-          <p className="mt-2 flex flex-wrap gap-x-7">
+          <p className={styles.tourLinks}>
             <Link href={`/races/${stop.slug}`} className={styles.textLink}>{stop.fullName}</Link>
-            <a href="#after-tour" className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-primary">Skip the tour</a>
+            <a href="#after-tour" className={styles.quietLink}>Skip the tour</a>
           </p>
           <div className={styles.rail} role="group" aria-label="Jump to a round">
             {stops.map((item, index) => (

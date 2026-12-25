@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { SeasonNotice } from "@/components/shared/season-notice";
 import { getConstructorStandings } from "@/lib/api/jolpica";
 import { nowMs } from "@/lib/clock";
-import { getTeams } from "@/lib/constants";
+import { getDrivers, getTeams } from "@/lib/constants";
 import { mapConstructorToTeamId } from "@/lib/constructor-map";
 import { seasonPath, type Season } from "@/lib/season";
 import { getStatsSeason } from "@/lib/season-state";
@@ -69,38 +69,42 @@ export async function TeamsView({ season }: { season: Season }) {
           Object.values(getTeams(season)).map((team) => ({ name: team.name, path: seasonPath(season, `/teams/${team.slug}`) })),
         )}
       />
-      <PageHeader title="Teams" description={`The ${sortedTeams.length} constructors of ${season}, ${order}.`} />
+      <PageHeader
+        label="Constructors"
+        meta={`${season} season · ${sortedTeams.length} teams · ${getDrivers(season).length} drivers`}
+        title="Teams"
+        description={`The ${sortedTeams.length} constructors of ${season}, ${order}.`}
+      />
       <SeasonNotice season={season} shown={shown} className="px-[var(--page-gutter)] pt-6" />
 
-      <div className={styles.teams}>
+      <div className={styles.teamGrid}>
         {sortedTeams.map((team, index) => {
           const standing = standingsByTeam.get(team.id);
           const drivers = teamLineup(team, season);
-          const leads = index === 0 && standing !== undefined;
           return (
-            <article key={team.id} className={styles.panel} data-leader={leads} style={teamPaint(team.color)}>
-              <div className={styles.panelScene} data-count={drivers.length} aria-hidden>
-                {drivers.map((driver, place) => (
-                  <Image key={driver.id} src={driver.image} alt="" width={300} height={862} sizes={leads ? "(max-width: 767px) 148px, 300px" : "(max-width: 767px) 148px, 190px"} priority={index === 0 && place === 0} />
-                ))}
-              </div>
-              <div className={styles.panelTop}>
-                <Image src={team.logo} alt="" width={48} height={48} className="h-12 w-12 object-contain" />
-                {standing && <span className={styles.panelPlace}>P{standing.position}</span>}
-              </div>
-              <div className={styles.panelCopy}>
-                <h2 className={styles.panelName}><Link href={seasonPath(season, `/teams/${team.slug}`)}>{team.name}</Link></h2>
-                <div className={styles.panelDrivers}>
-                  {drivers.map((driver) => (
-                    <Link key={driver.id} href={seasonPath(season, `/drivers/${driver.slug}`)}><span>{driver.number}</span>{driver.lastName}</Link>
-                  ))}
+            <article key={team.id} className={styles.teamCard} style={teamPaint(team.color)}>
+              <div className={styles.teamTop}>
+                <div className={styles.teamMarks}>
+                  <span className={styles.rank}>
+                    {standing ? <><span className="sr-only">Position </span>{String(standing.position).padStart(2, "0")}</> : <span aria-hidden>—</span>}
+                  </span>
+                  <Image src={team.logo} alt="" width={48} height={48} sizes="40px" className={styles.teamLogo} priority={index === 0} />
                 </div>
-                {standing && (
-                  <>
-                    <p className={styles.panelPoints}>{standing.points} points{standing.wins > 0 && `, ${standing.wins} ${standing.wins === 1 ? "win" : "wins"}`}</p>
-                    <div className={styles.meter} aria-hidden><i style={{ width: `${(standing.points / maxPoints) * 100}%` }} /></div>
-                  </>
-                )}
+                <p className={styles.teamPoints}>
+                  <b>{standing ? standing.points : "—"}</b>
+                  <span className={styles.label}>Pts{standing !== undefined && standing.wins > 0 && ` · ${standing.wins} ${standing.wins === 1 ? "win" : "wins"}`}</span>
+                </p>
+              </div>
+              <h2 className={styles.teamName}><Link href={seasonPath(season, `/teams/${team.slug}`)}>{team.name}</Link></h2>
+              <p className={styles.label}>{team.engine}</p>
+              <div className={styles.meter} aria-hidden><i style={{ width: `${standing ? (standing.points / maxPoints) * 100 : 0}%` }} /></div>
+              <div className={styles.chips}>
+                {drivers.map((driver) => (
+                  <Link key={driver.id} href={seasonPath(season, `/drivers/${driver.slug}`)} className={styles.chip}>
+                    <Image src={driver.image} alt="" width={300} height={862} sizes="34px" />
+                    <span><b>{driver.lastName}</b>#{driver.number}</span>
+                  </Link>
+                ))}
               </div>
             </article>
           );

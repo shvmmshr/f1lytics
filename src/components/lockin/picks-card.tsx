@@ -46,6 +46,10 @@ export function PicksCard({ round, picks, result, breakdown, displayName, points
   return (
     <Reveal>
       <article className={styles.card} aria-label={`${displayName}’s calls for the ${round.fullName}`}>
+        <p className={styles.strip}>
+          <b>Lock In</b>
+          <span>Round {round.round} · {raceDone ? "Final" : started ? "Scoring" : "Locked in"}</span>
+        </p>
         <header className={styles.head}>
           <div>
             <p className={styles.owner}>{displayName} called the</p>
@@ -67,7 +71,7 @@ export function PicksCard({ round, picks, result, breakdown, displayName, points
                 <div className={styles.figure}>{driver && <Image src={driver.image} alt="" width={300} height={862} sizes="(min-width: 640px) 190px, 32vw" />}</div>
                 <div className={styles.block}>
                   <span className={styles.verdict}><Stamp score={score} /></span>
-                  <b>{STEP_NUMBER[key]}</b>
+                  <b>P{STEP_NUMBER[key]}</b>
                   <span className={styles.pick}>{nameOf(picks[key])}</span>
                   {actual(result?.[key], score)}
                 </div>
@@ -78,7 +82,7 @@ export function PicksCard({ round, picks, result, breakdown, displayName, points
 
         <div className={styles.calls}>
           {calls.map((call) => (
-            <div key={call.key} className={styles.call} style={teamPaint(driverById(call.id, season)?.color)}>
+            <div key={call.key} className={styles.call} data-slot={call.key} style={teamPaint(driverById(call.id, season)?.color)}>
               <span>{call.label}</span>
               <strong>{nameOf(call.id)}</strong>
               <Stamp score={call.score} />

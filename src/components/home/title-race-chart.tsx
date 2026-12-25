@@ -68,11 +68,11 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
         {Array.from({ length: top / 100 + 1 }, (_, i) => i * 100).map((value) => (
           <g key={value}>
             <line x1={0} x2={WIDTH - RIGHT} y1={y(value)} y2={y(value)} stroke="#27272A" vectorEffect="non-scaling-stroke" />
-            {value > 0 && <text x={0} y={y(value) - 6} fill="#84848F" fontSize={13}>{value}</text>}
+            {value > 0 && <text x={0} y={y(value) - 6} fill="#84848F" fontSize={12} className={styles.chartAxis}>{value}</text>}
           </g>
         ))}
-        <text x={0} y={HEIGHT - 6} fill="#84848F" fontSize={13}>Round 1</text>
-        <text x={WIDTH - RIGHT} y={HEIGHT - 6} fill="#84848F" fontSize={13} textAnchor="end">Round {rounds.length}</text>
+        <text x={0} y={HEIGHT - 6} fill="#84848F" fontSize={12} className={styles.chartAxis}>Round 1</text>
+        <text x={WIDTH - RIGHT} y={HEIGHT - 6} fill="#84848F" fontSize={12} textAnchor="end" className={styles.chartAxis}>Round {rounds.length}</text>
         <clipPath id={clipId}><rect ref={reveal} x={0} y={-10} width={WIDTH} height={HEIGHT + 20} /></clipPath>
         <g clipPath={`url(#${clipId})`}>
         {[...lines].reverse().map((line, reversed) => {
@@ -84,7 +84,7 @@ export function TitleRaceChart({ lines, rounds, championColor }: TitleRaceChartP
         {round !== null && (
           <g>
             <line x1={x(round)} x2={x(round)} y1={10} y2={y(0)} stroke="#B4B4BD" vectorEffect="non-scaling-stroke" />
-            {lines.map((line, i) => <circle key={line.name} cx={x(round)} cy={y(line.points[round - 1])} r={5} fill={i === 0 ? championColor : "#B4B4BD"} stroke="#0F0F12" strokeWidth={2} />)}
+            {lines.map((line, i) => <circle key={line.name} cx={x(round)} cy={y(line.points[round - 1])} r={5} fill={i === 0 ? championColor : "#B4B4BD"} stroke="#141418" strokeWidth={2} />)}
           </g>
         )}
         {lines.map((line, i) => (

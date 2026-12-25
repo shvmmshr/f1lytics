@@ -56,7 +56,8 @@ export function SignInForm({ googleEnabled, magicLinkEnabled, next }: SignInForm
   if (state.kind === "sent") {
     return (
       <div role="status" className={styles.panel}>
-        <h2 className={styles.h2}>Check your email</h2>
+        <div className={styles.panelHead}><span>Link sent</span><span>Lasts 15 minutes</span></div>
+        <h2 className={styles.panelTitle}>Check your email</h2>
         <p className="mt-4 leading-relaxed text-text-secondary">We sent a link to <strong className="break-all text-text-primary">{email}</strong>. It works once and lasts 15 minutes. You can close this tab.</p>
         <button type="button" onClick={() => setState({ kind: "idle" })} className={`${styles.secondary} mt-6`}>Use another address</button>
       </div>
@@ -69,6 +70,7 @@ export function SignInForm({ googleEnabled, magicLinkEnabled, next }: SignInForm
 
   return (
     <div className={`${styles.panel} ${styles.form}`}>
+      <div className={styles.panelHead}><h2>Sign in</h2><span>No password</span></div>
       {googleEnabled && <button type="button" onClick={google} disabled={state.kind === "busy"} className={`${styles.plate} w-full`}>Continue with Google</button>}
       {magicLinkEnabled && (
         <form onSubmit={magic} className={`${styles.form} w-full`}>

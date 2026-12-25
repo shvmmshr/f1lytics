@@ -2,7 +2,8 @@ import { seasonPath, type Season } from "@/lib/season";
 import { PageHeader } from "@/components/shared/page-header";
 import Link from "next/link";
 import { CircuitMap } from "@/components/shared/circuit-map";
-import { getCircuits, formatRound, getRoundNumber } from "@/lib/constants";
+import { getCircuits, formatRound } from "@/lib/constants";
+import { CIRCUIT_GUIDES } from "@/lib/circuits/guides";
 import { PageTransition } from "@/components/layout/page-transition";
 import { CircuitGlobeWrapper } from "./circuit-globe-wrapper";
 import { CircuitsGrid } from "./circuits-grid";
@@ -26,6 +27,7 @@ function formatRaceDate(date: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+const LABEL = "font-mono text-[11px] uppercase leading-normal tracking-[0.16em]";
 
 export function CircuitsView({ season }: { season: Season }) {
   const globeCircuits = getCircuits(season).map((circuit) => ({
@@ -40,6 +42,10 @@ export function CircuitsView({ season }: { season: Season }) {
     isSprint: circuit.isSprint,
   }));
 
+  const circuits = getCircuits(season);
+  const streets = circuits.filter((circuit) => CIRCUIT_GUIDES[circuit.id].kind === "Street circuit").length;
+  const sprints = circuits.filter((circuit) => circuit.isSprint && !circuit.cancelled).length;
+
   return (
     <PageTransition>
       <JsonLd
@@ -47,29 +53,43 @@ export function CircuitsView({ season }: { season: Season }) {
           `${season} F1 circuits`,
           sectionCopy("circuits", season).description,
           seasonPath(season, "/circuits"),
-          getCircuits(season).map((circuit) => ({
+          circuits.map((circuit) => ({
             name: circuit.name,
             path: seasonPath(season, `/circuits/${circuit.slug}`),
           })),
         )}
       />
       <div className="relative">
-        <PageHeader title="Circuits" description={`The ${getCircuits(season).length} circuits of the ${season} season. Spin the globe, or pick one below for a corner guide.`} />
+        <PageHeader
+          label="Circuits"
+          meta={`${season} season · ${circuits.length} circuits · ${streets} street circuits · ${sprints} sprint weekends`}
+          title="Circuits"
+          description={`The ${circuits.length} circuits of the ${season} season. Spin the globe, or pick one below for a corner guide.`}
+        />
 
         <CircuitGlobeWrapper circuits={globeCircuits} />
 
         <CircuitsGrid>
-          {getCircuits(season).map((circuit) => (
-            <Link key={circuit.id} href={seasonPath(season, `/circuits/${circuit.slug}`)} data-circuit-card className="group block bg-bg-primary transition-colors hover:bg-bg-secondary">
-              <CircuitMap circuit={circuit} className={circuit.cancelled ? "opacity-50" : ""} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" />
-              <div className="px-6 pb-7">
-                <h2 className="font-display text-3xl font-bold leading-tight tracking-tight">{circuit.name}</h2>
-                <p className="mt-2 text-text-secondary">{circuit.city}, {circuit.country}</p>
-                <p className="mt-1 text-sm tabular-nums text-text-muted">{circuit.length.toFixed(3)} km, {circuit.turns} corners</p>
-                <p className="mt-3 text-sm">
-                  {circuit.cancelled ? <span className="text-signal-red">{season} race cancelled</span> : <>Round {getRoundNumber(circuit)}, {formatRaceDate(circuit.raceDate)}{circuit.isSprint && <span className="text-signal-amber">, sprint weekend</span>}</>}
-                </p>
+          {circuits.map((circuit) => (
+            <Link key={circuit.id} href={seasonPath(season, `/circuits/${circuit.slug}`)} data-circuit-card className="group flex flex-col bg-bg-primary transition-colors hover:bg-bg-secondary">
+              <div className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-2.5">
+                <span className={`${LABEL} font-bold ${circuit.cancelled ? "text-signal-red" : "text-text-secondary"}`}>{circuit.cancelled ? "Cancelled" : `Round ${formatRound(circuit)}`}</span>
+                <span className={`${LABEL} whitespace-nowrap text-text-muted`}>{circuit.cancelled ? `No ${season} race` : formatRaceDate(circuit.raceDate)}</span>
               </div>
+              <CircuitMap circuit={circuit} className={circuit.cancelled ? "opacity-50" : ""} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" />
+              <div className="flex flex-1 flex-col px-5 pb-4">
+                <h2 className="font-display text-[26px] font-bold uppercase leading-[1.05] tracking-[-0.01em] group-hover:text-signal-red">{circuit.name}</h2>
+                <p className={`${LABEL} mt-2 text-text-muted`}>{circuit.city}, {circuit.country}</p>
+                {circuit.isSprint && !circuit.cancelled && <p className="mt-2"><span className="inline-flex border border-current px-[7px] py-px font-mono text-[10px] uppercase leading-normal tracking-[0.18em] text-signal-amber">Sprint weekend</span></p>}
+              </div>
+              <dl className="grid grid-cols-3 gap-px border-t border-line bg-line">
+                {[["Length", `${circuit.length.toFixed(3)} km`], ["Corners", String(circuit.turns)], ["Type", CIRCUIT_GUIDES[circuit.id].kind.replace(" circuit", "")]].map(([label, value]) => (
+                  <div key={label} className="bg-bg-secondary px-3 py-2.5 first:pl-5 group-hover:bg-bg-tertiary">
+                    <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">{label}</dt>
+                    <dd className="mt-1 font-display text-xl font-semibold uppercase leading-none tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
             </Link>
           ))}
         </CircuitsGrid>

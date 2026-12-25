@@ -53,8 +53,9 @@ export function LockInPanel({ raceDate, slug }: { raceDate: string; slug: string
 
   return (
     <Link href={`/lockin/${slug}`} className={styles.leagueRow}>
+      <span className={styles.tag}>Lock In · Free predictions</span>
       <strong>{headline}</strong>
-      <span className={styles.panelDetail}>{detail}</span>
+      <span className={styles.panelDetail}>{detail} <span aria-hidden>→</span></span>
     </Link>
   );
 }

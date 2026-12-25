@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NewsImage } from "@/components/shared/news-image";
 import { fetchAllNews, type NewsItem } from "@/lib/api/news";
+import { SectionHeader } from "@/components/shared/broadcast";
 import styles from "./home.module.css";
 
 const STORIES = 3;
@@ -17,20 +18,19 @@ export async function NewsStrip() {
   if (items.length === 0) return null;
 
   return (
-    <section className={`${styles.news} ${styles.section}`} aria-labelledby="news-heading">
+    <section className={styles.section} aria-label="From the paddock">
       <div className={styles.inner}>
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 id="news-heading" className={styles.heading}>From the paddock</h2>
-          <Link href="/news" className={styles.textLink}>All stories</Link>
-        </div>
+        <SectionHeader label="From the paddock" right={<Link href="/news" className={styles.textLink}>All stories</Link>} />
         <div className={styles.newsList}>
           {items.slice(0, STORIES).map((item) => (
             <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className={styles.newsItem}>
               {item.imageUrl && (
                 <div className={`${styles.newsImage} relative`}><NewsImage src={item.imageUrl} sizes="(max-width: 639px) 100vw, 33vw" /></div>
               )}
-              <p>{item.source}</p>
-              <h3>{item.title}</h3>
+              <div className={styles.newsBody}>
+                <p>{item.source}</p>
+                <h3>{item.title}</h3>
+              </div>
             </a>
           ))}
         </div>

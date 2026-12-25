@@ -30,7 +30,7 @@ export function CreateLeagueForm() {
   };
   return (
     <form onSubmit={submit} className={`${styles.panel} ${styles.form}`}>
-      <h2 className={styles.h2}>Start a league</h2>
+      <div className={styles.panelHead}><h2>Start a league</h2><span>Up to 200 players</span></div>
       <label className={styles.field}>
         League name
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunday sofa stewards" minLength={3} maxLength={40} required autoComplete="off" aria-describedby="league-name-help" className={styles.input} />
@@ -59,7 +59,7 @@ export function JoinLeagueForm() {
   };
   return (
     <form onSubmit={submit} className={`${styles.panel} ${styles.form}`}>
-      <h2 className={styles.h2}>Join with a code</h2>
+      <div className={styles.panelHead}><h2>Join with a code</h2><span>8 characters</span></div>
       <label className={styles.field}>
         League code
         <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="8 characters" maxLength={12} required autoComplete="off" autoCapitalize="characters" spellCheck={false} className={`${styles.input} ${styles.codeInput}`} />
