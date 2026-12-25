@@ -324,7 +324,7 @@ export async function respondWithCard(stage: ReactNode, options: { background?: 
       <div style={{ position: "absolute", left: 0, top: 0, width: WIDTH, height: STAGE, display: "flex", overflow: "hidden", background: options.background ?? F1.ink }}>{stage}</div>
       <div style={{ position: "absolute", left: 0, top: STAGE, width: WIDTH, height: BAND, display: "flex", alignItems: "center", justifyContent: "space-between", padding: `0 ${EDGE}px`, background: F1.ink }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={wordmark} alt="" width={325} height={32} />
+        <img src={wordmark} alt="" width={182} height={48} />
         <div style={{ display: "flex", fontWeight: 600, fontSize: 26, color: F1.fg2 }}>{options.note ?? "Independent fan site"}</div>
       </div>
     </div>,
