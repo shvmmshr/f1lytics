@@ -33,8 +33,8 @@ describe("social image URLs", () => {
 });
 
 describe("social card content", () => {
-  it("opens the home card on the first race of the current season", () => {
-    expect(socialCardModel()).toMatchObject({ kind: "home", season: CURRENT_SEASON, opener: { venue: "bahrain", round: 1, date: "14 Mar" } });
+  it("keeps the home card about the site, not about one race", () => {
+    expect(socialCardModel()).toEqual({ kind: "home", season: CURRENT_SEASON });
   });
   it("keeps the two seasons apart", () => {
     expect(socialCardModel({ path: "/races/bahrain-gp" })).toMatchObject({ season: 2027, race: { cancelled: false, sprint: true } });

@@ -1,5 +1,5 @@
 /** Bump when the social-card design changes, so crawlers request a fresh image. */
-export const SOCIAL_IMAGE_VERSION = "2026-12-25.5";
+export const SOCIAL_IMAGE_VERSION = "2026-12-26.1";
 
 /** The path picks the composition; the title is only drawn on pages the card does not know. */
 export function socialImagePath({ title, path }: { title: string; path: string }): `/${string}` {

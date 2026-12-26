@@ -60,9 +60,33 @@ export async function loadSocialPicture(id: string): Promise<string | undefined>
 const assets = Promise.all([
   readFile(join(process.cwd(), "src/app/_fonts/Antonio-Bold.ttf")),
   readFile(join(process.cwd(), "src/app/_fonts/Antonio-SemiBold.ttf")),
+  readFile(join(process.cwd(), "src/app/_fonts/JetBrainsMono-Medium.ttf")),
   readFile(join(process.cwd(), "public/brand/f1lytics-wordmark.png")),
-]).then(([bold, semibold, wordmark]) => ({
-  bold, semibold, wordmark: toDataUri(wordmark),
+]).then(([bold, semibold, mono, wordmark]) => ({
+  bold, semibold, mono, wordmark: toDataUri(wordmark),
 }));
 
 export function loadSocialAssets() { return assets; }
+
+/**
+ * Backgrounds cut to the card size by scripts/build-social-plates.mjs from the approved
+ * artwork in design/social/source. "home" carries the logo itself.
+ */
+const PLATES = {
+  home: () => readFile(join(process.cwd(), "src/lib/seo/plates/home.png")),
+  speed: () => readFile(join(process.cwd(), "src/lib/seo/plates/speed.png")),
+  telemetry: () => readFile(join(process.cwd(), "src/lib/seo/plates/telemetry.png")),
+} as const;
+
+export type SocialPlate = keyof typeof PLATES;
+
+const plates = new Map<SocialPlate, Promise<string>>();
+
+export function loadSocialPlate(name: SocialPlate): Promise<string> {
+  const cached = plates.get(name);
+  if (cached) return cached;
+  const pending = PLATES[name]().then(toDataUri);
+  plates.set(name, pending);
+  pending.catch(() => plates.delete(name));
+  return pending;
+}

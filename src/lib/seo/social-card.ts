@@ -11,14 +11,14 @@ import { ARCHIVE_SEASON, CURRENT_SEASON, type Season } from "@/lib/season";
 export interface SocialCardInput { path?: string | null; title?: string | null }
 
 export interface CardDriver { id: string; firstName: string; lastName: string; number: number; color: string; team: string }
-export interface CardRace { venue: VenueId; name: string; date: string; round: number | undefined; sprint: boolean; cancelled: boolean }
+export interface CardRace { venue: VenueId; name: string; circuit: string; date: string; round: number | undefined; sprint: boolean; cancelled: boolean }
 export interface CardStanding { driver: CardDriver; position: number; points: number }
 
 /** One composition per kind of page. Text is final: the renderer only draws it. */
 export type SocialCardModel =
-  | { kind: "home"; season: Season; opener: CardRace }
+  | { kind: "home"; season: Season }
   | { kind: "race"; season: Season; race: CardRace }
-  | { kind: "circuit"; season: Season; venue: VenueId; name: string; facts: string }
+  | { kind: "circuit"; season: Season; venue: VenueId; name: string; place: string; facts: string }
   | { kind: "driver"; season: Season; driver: CardDriver }
   | { kind: "team"; season: Season; name: string; color: string; drivers: readonly CardDriver[] }
   | { kind: "drivers"; season: Season; drivers: readonly CardDriver[] }
@@ -26,10 +26,10 @@ export type SocialCardModel =
   | { kind: "standings"; season: Season; colors: readonly string[] }
   | { kind: "result"; season: Season; standings: readonly CardStanding[] }
   | { kind: "archive"; season: Season; champion: CardStanding }
-  | { kind: "tracks"; season: Season; title: string; detail: string; onRed: boolean; tracks: readonly { venue: VenueId; sprint: boolean }[] }
+  | { kind: "tracks"; season: Season; title: string; detail: string; tracks: readonly { venue: VenueId; sprint: boolean }[] }
   | { kind: "garage"; car: GarageLegend; collection: number | null }
   | { kind: "podium"; title: string; detail: string }
-  | { kind: "page"; title: string; venue: VenueId };
+  | { kind: "page"; title: string; label: string };
 
 /** Bound public inputs to the glyphs bundled with the card; no remote font requests. */
 export function cleanSocialText(value: string | null | undefined, max: number): string {
@@ -47,6 +47,7 @@ function toCardRace(circuit: Circuit): CardRace {
   return {
     venue: circuit.id,
     name: shortRaceName(circuit.fullName),
+    circuit: circuit.name,
     date: dayMonth.format(new Date(`${circuit.raceDate}T00:00:00Z`)),
     round: getRoundNumber(circuit),
     sprint: circuit.isSprint,
@@ -79,14 +80,16 @@ function archiveTeamDrivers(teamId: string): Driver[] {
 }
 
 /** Headlines for pages without a sporting subject of their own. */
-const PAGES: Record<string, { title: string; venue: VenueId } | undefined> = {
-  live: { title: "Live timing", venue: "interlagos" },
-  compare: { title: "Head to head", venue: "suzuka" },
-  news: { title: "F1 news", venue: "silverstone" },
-  about: { title: "How the numbers are made", venue: "spa" },
-  support: { title: "Keep it running", venue: "monza" },
-  privacy: { title: "Your data", venue: "albert_park" },
+const PAGES: Record<string, { title: string; label: string } | undefined> = {
+  live: { title: "Live timing", label: "Every session, as it runs" },
+  compare: { title: "Head to head", label: "Compare drivers and teams" },
+  news: { title: "F1 news", label: "Headlines from five sources" },
+  about: { title: "How the numbers are made", label: "About F1lytics" },
+  support: { title: "Keep it running", label: "Support F1lytics" },
+  privacy: { title: "Your data", label: "Privacy" },
 };
+
+const FALLBACK_PAGE = { title: "Formula 1, by the numbers", label: "F1lytics" };
 
 const LOCKIN_CARDS: Record<string, { title: string; detail: string } | undefined> = {
   rules: { title: "How Lock In works", detail: "Rules and scoring" },
@@ -100,9 +103,9 @@ function seasonIndex(area: string | undefined, season: Season): SocialCardModel 
   const sprints = circuits.filter((circuit) => circuit.isSprint).length;
   const teams = Object.values(getTeams(season));
   switch (area) {
-    case "calendar": return { kind: "tracks", season, title: `${season} calendar`, detail: `${circuits.length} races, ${sprints} sprints`, onRed: false, tracks };
-    case "races": return { kind: "tracks", season, title: `${season} races`, detail: "Round by round", onRed: false, tracks };
-    case "circuits": return { kind: "tracks", season, title: `${season} circuits`, detail: "Every track explained", onRed: true, tracks };
+    case "calendar": return { kind: "tracks", season, title: `${season} calendar`, detail: `${circuits.length} races, ${sprints} sprints`, tracks };
+    case "races": return { kind: "tracks", season, title: `${season} races`, detail: "Round by round", tracks };
+    case "circuits": return { kind: "tracks", season, title: `${season} circuits`, detail: "Every track explained", tracks };
     case "drivers": return { kind: "drivers", season, drivers: [...getDrivers(season)].sort((a, b) => a.number - b.number).map((driver) => toCardDriver(driver, season)) };
     case "teams": return { kind: "teams", season, teams: teams.map(({ name, color }) => ({ name, color })) };
     case "standings": return season === ARCHIVE_SEASON
@@ -126,18 +129,16 @@ function seasonDetail(area: string | undefined, slug: string, season: Season): S
   const circuit = getCircuits(season).find((entry) => entry.slug === slug);
   if (!circuit) return undefined;
   if (area === "races") return { kind: "race", season, race: toCardRace(circuit) };
-  if (area === "circuits") return { kind: "circuit", season, venue: circuit.id, name: circuit.name, facts: `${circuit.length.toFixed(3)} km, ${circuit.turns} corners` };
+  if (area === "circuits") return { kind: "circuit", season, venue: circuit.id, name: circuit.name, place: `${circuit.city}, ${circuit.country}`, facts: `${circuit.length.toFixed(3)} km, ${circuit.turns} corners` };
   return undefined;
 }
 
 function homeCard(): SocialCardModel {
-  const opener = getCircuits(CURRENT_SEASON).find((circuit) => !circuit.cancelled);
-  if (!opener) throw new Error(`The ${CURRENT_SEASON} calendar has no active race`);
-  return { kind: "home", season: CURRENT_SEASON, opener: toCardRace(opener) };
+  return { kind: "home", season: CURRENT_SEASON };
 }
 
 function lockInCard(slug: string | undefined, title: string): SocialCardModel {
-  if (slug === "daily") return { kind: "page", title: "Daily pit wall", venue: "monza" };
+  if (slug === "daily") return { kind: "page", title: "Daily pit wall", label: "Lock In strategy puzzle" };
   const known = slug && Object.hasOwn(LOCKIN_CARDS, slug) ? LOCKIN_CARDS[slug] : undefined;
   if (known) return { kind: "podium", ...known };
   // A league preview is the invitation itself, so it carries the league's name.
@@ -169,5 +170,5 @@ export function socialCardModel(input: SocialCardInput = {}): SocialCardModel {
   const card = slug ? seasonDetail(area, slug, season) : seasonIndex(area, season);
   if (card) return card;
   const page = Object.hasOwn(PAGES, area) ? PAGES[area] : undefined;
-  return { kind: "page", ...(page ?? { title: title || "Formula 1, by the numbers", venue: getCircuits(CURRENT_SEASON)[0].id }) };
+  return { kind: "page", ...(page ?? (title ? { title, label: FALLBACK_PAGE.label } : FALLBACK_PAGE)) };
 }

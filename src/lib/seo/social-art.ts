@@ -19,43 +19,70 @@ export function fitOutline(shape: Shape, box: Box): number[] {
   return Array.from(shape, (value, i) => value * scale + (i % 2 ? offsetY : offsetX));
 }
 
-export interface TrackStyle {
-  line: number;
-  track: string;
-  /** Colour of the part of the lap already driven; omit for a plain outline. */
-  lap?: string;
-  /** Ring that separates cars from the track, normally the background colour. */
-  ring: string;
-  cars?: readonly string[];
-}
-
-const LAP_DRIVEN = 0.38;
-const CAR_GAP = 0.06;
-const LAP_STEPS = 90;
-
 /** Long thin circuits (Jeddah, Baku) need a finer line, or both sides of the track merge. */
 function lineFor(shape: Shape, line: number): number {
   const { minX, minY, maxX, maxY } = boundsOf(shape);
   return Math.max(line * 0.6, Math.min(line, Math.min(maxX - minX, maxY - minY) / 7));
 }
 
-/** The site's signature: a circuit, the lap in progress, and the cars on it. */
-export function trackArt(venue: VenueId, box: Box, style: TrackStyle): string {
+const STROKE = `fill="none" stroke-linejoin="round" stroke-linecap="round"`;
+
+/** A plain outline, for the small tracks on calendar cards. */
+export function trackOutline(venue: VenueId, box: Box, line: number, color: string): string {
   const shape = fitOutline(OUTLINES[venue], box);
-  const line = lineFor(shape, style.line);
-  const stroke = `fill="none" stroke-linejoin="round" stroke-linecap="round"`;
-  let art = `<path d="${outlinePath(shape)}" ${stroke} stroke="${style.track}" stroke-width="${line}"/>`;
+  return `<path d="${outlinePath(shape)}" ${STROKE} stroke="${color}" stroke-width="${lineFor(shape, line)}"/>`;
+}
+
+export interface MapStyle {
+  /** Width of the road between its two edges. */
+  width: number;
+  edge: string;
+  /** The racing line down the middle; omit for a track that is not being raced. */
+  lane?: string;
+  marks: string;
+  /** Colour behind the drawing, used to hollow the road out. */
+  ground: string;
+}
+
+const MARKS = 12;
+const MARK_LOOKAHEAD = 0.004;
+
+/** The real circuit as a timing map: both edges of the road, the racing line, and marker ticks around the lap. */
+export function trackMap(venue: VenueId, box: Box, style: MapStyle): string {
+  const shape = fitOutline(OUTLINES[venue], box);
+  const width = lineFor(shape, style.width);
+  const d = outlinePath(shape);
   const lap = buildLap(shape);
-  if (style.lap) {
-    const driven = Array.from({ length: LAP_STEPS + 1 }, (_, i) => positionAt(lap, (LAP_DRIVEN * i) / LAP_STEPS));
-    const points = driven.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-    art += `<polyline points="${points}" ${stroke} stroke="${style.lap}" stroke-width="${line}"/>`;
+  let art = `<path d="${d}" ${STROKE} stroke="${style.edge}" stroke-width="${width}"/>`
+    + `<path d="${d}" ${STROKE} stroke="${style.ground}" stroke-width="${width * 0.56}"/>`;
+  if (style.lane) art += `<path d="${d}" ${STROKE} stroke="${style.lane}" stroke-width="${width * 0.16}"/>`;
+  for (let i = 0; i < MARKS; i++) {
+    const [x, y] = positionAt(lap, i / MARKS);
+    const [aheadX, aheadY] = positionAt(lap, i / MARKS + MARK_LOOKAHEAD);
+    const length = Math.hypot(aheadX - x, aheadY - y) || 1;
+    const normal = [-(aheadY - y) / length, (aheadX - x) / length];
+    // The first mark is the start line: it crosses the road. The rest sit outside it.
+    const [from, to] = i === 0 ? [-1.5, 1.5] : [1.1, i % 3 === 0 ? 1.9 : 1.5];
+    const point = (reach: number) => `${(x + normal[0] * width * reach).toFixed(1)},${(y + normal[1] * width * reach).toFixed(1)}`;
+    art += `<polyline points="${point(from)} ${point(to)}" ${STROKE} stroke="${i === 0 ? (style.lane ?? style.marks) : style.marks}" stroke-width="${i === 0 ? width * 0.3 : Math.max(2, width * 0.14)}"/>`;
   }
-  const radius = line * 0.95;
-  return art + (style.cars ?? []).map((color, i) => {
-    const [x, y] = positionAt(lap, LAP_DRIVEN - i * CAR_GAP);
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${color}" stroke="${style.ring}" stroke-width="${line * 0.4}"/>`;
-  }).reverse().join("");
+  return art;
+}
+
+const GRID_STEP = 100;
+
+/** The faint timing grid behind circuit cards, with a cross on alternate intersections. */
+export function gridArt(width: number, height: number, color: string): string {
+  let art = "";
+  const top = (height % GRID_STEP) / 2;
+  for (let x = GRID_STEP; x < width; x += GRID_STEP) art += `<line x1="${x}" y1="0" x2="${x}" y2="${height}" stroke="${color}" stroke-opacity="0.06"/>`;
+  for (let y = top; y < height; y += GRID_STEP) art += `<line x1="0" y1="${y}" x2="${width}" y2="${y}" stroke="${color}" stroke-opacity="0.06"/>`;
+  for (let x = GRID_STEP; x < width; x += GRID_STEP * 2) {
+    for (let y = top; y < height; y += GRID_STEP * 2) {
+      art += `<path d="M${x - 7} ${y}H${x + 7}M${x} ${y - 7}V${y + 7}" stroke="${color}" stroke-opacity="0.22"/>`;
+    }
+  }
+  return art;
 }
 
 function luminance(hex: string): number {
